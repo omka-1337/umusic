@@ -122,3 +122,18 @@ html[ytmusium-noblur] #player-bar-background {
 /* The settings page (preload.js) stands in for the page under it. */
 html[ytmusium-settings-open] ytmusic-app-layout > #content { visibility: hidden !important; }
 html[ytmusium-settings-open] ytmusic-guide-entry-renderer[active] tp-yt-paper-item { background: transparent !important; }
+
+/* Shelves and the mood chips fade out at an edge with more behind it,
+   instead of cutting covers off sharply. preload.js marks the edges
+   (ytmusium-fade-start/-end) as they scroll; the mask sits on the scrolling
+   box, so it stays put while the items move. */
+ytmusic-carousel #items, ytmusic-chip-cloud-renderer #chips {
+  --ytmusium-fade-start: 0px;
+  --ytmusium-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--ytmusium-fade-start),
+    #000 calc(100% - var(--ytmusium-fade-end)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--ytmusium-fade-start),
+    #000 calc(100% - var(--ytmusium-fade-end)), transparent 100%);
+}
+ytmusic-carousel #items[ytmusium-fade-start], ytmusic-chip-cloud-renderer #chips[ytmusium-fade-start] { --ytmusium-fade-start: 96px; }
+ytmusic-carousel #items[ytmusium-fade-end], ytmusic-chip-cloud-renderer #chips[ytmusium-fade-end] { --ytmusium-fade-end: 96px; }

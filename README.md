@@ -49,6 +49,9 @@ and the KDE blur setup are Linux-only.
   (`setBorderRadius`), so the page itself is never clipped. The page's nav bar
   is the title bar (`-webkit-app-region: drag`); the window controls sit in
   it. Maximised or full screen, the corners go square.
+- **Shelf edges.** Shelves and the mood chips fade out at an edge with more
+  behind it (a mask on the scrolling box, marked by the preload as it
+  scrolls) instead of cutting covers off.
 - **Tray** (`src/tray.js`). Closing the window (its button, Alt+F4, the
   taskbar) only hides it: the music plays on and Discord keeps the status.
   The tray icon shows or hides the window on a click; its menu names the

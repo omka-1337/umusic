@@ -496,6 +496,19 @@ ipcRenderer.on('signin:state', (_e, { state, message }) => {
   signinCard = host;
 });
 
+// ---- shelf edge fades ----
+//
+// style.css fades a shelf's edge where more of it lies beyond; this marks
+// those edges, on scroll and now and then for shelves YouTube Music adds.
+
+const FADE = 'ytmusic-carousel #items, ytmusic-chip-cloud-renderer #chips';
+
+function markFade(el) {
+  const rest = el.scrollWidth - el.clientWidth - el.scrollLeft;
+  el.toggleAttribute('ytmusium-fade-start', el.scrollLeft > 2);
+  el.toggleAttribute('ytmusium-fade-end', rest > 2);
+}
+
 // ---- start ----
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -504,4 +517,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   applyLook(await ipcRenderer.invoke('settings:get'));
   setInterval(placeEntries, 1000);
   setInterval(lyricsTick, 100);
+  // Scroll events don't bubble, but a capturing listener on the document
+  // sees them all.
+  document.addEventListener('scroll', e => {
+    if (e.target instanceof Element && e.target.matches(FADE)) markFade(e.target);
+  }, { capture: true, passive: true });
+  setInterval(() => document.querySelectorAll(FADE).forEach(markFade), 500);
 });
