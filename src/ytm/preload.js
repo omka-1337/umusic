@@ -1,6 +1,6 @@
 // Preload for the YouTube Music view (isolated world): window controls, the
-// hairline frame, "Налаштування" below Library in the sidebar and the settings
-// panel. Google's pages enforce Trusted Types, so the DOM is built with
+// hairline frame, Settings below Library in the sidebar and the settings
+// page. Google's pages enforce Trusted Types, so the DOM is built with
 // createElement, never innerHTML.
 'use strict';
 
@@ -48,10 +48,16 @@ const ICONS = {
   gear: 'M19.43 12.98c.04-.32.07-.64.07-.98 0-.34-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65A.49.49 0 0 0 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1a.57.57 0 0 0-.18-.03c-.17 0-.34.09-.43.25l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98 0 .33.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.06.02.12.03.18.03.17 0 .34-.09.43-.25l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zm-1.98-1.71c.04.31.05.52.05.73 0 .21-.02.43-.05.73l-.14 1.13.89.7 1.08.84-.7 1.21-1.27-.51-1.04-.42-.9.68c-.43.32-.84.56-1.25.73l-1.06.43-.16 1.13-.2 1.35h-1.4l-.19-1.35-.16-1.13-1.06-.43c-.43-.18-.83-.41-1.23-.71l-.91-.7-1.06.43-1.27.51-.7-1.21 1.08-.84.89-.7-.14-1.13c-.03-.31-.05-.54-.05-.74s.02-.43.05-.73l.14-1.13-.89-.7-1.08-.84.7-1.21 1.27.51 1.04.42.9-.68c.43-.32.84-.56 1.25-.73l1.06-.43.16-1.13.2-1.35h1.39l.19 1.35.16 1.13 1.06.43c.43.18.83.41 1.23.71l.91.7 1.06-.43 1.27-.51.7 1.21-1.07.85-.89.7.14 1.13zM12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
 };
 
-// applyLook sets the tint from the transparency setting (0–90 %).
+// look is the latest look settings; applyLook sets the tint from the
+// transparency (0–90 %, solid when transparency is off) and turns the blur
+// under the bars off when asked.
+let look = { transparent: true, transparency: 30, blur: true };
 function applyLook(settings) {
-  const opacity = (100 - settings.transparency) / 100;
-  document.documentElement.style.setProperty('--ytmusium-opacity', String(opacity));
+  look = { ...look, ...settings };
+  const root = document.documentElement;
+  const opacity = look.transparent ? (100 - look.transparency) / 100 : 1;
+  root.style.setProperty('--ytmusium-opacity', String(opacity));
+  root.toggleAttribute('ytmusium-noblur', !look.transparent || !look.blur);
 }
 
 // ---- window chrome ----
@@ -89,7 +95,7 @@ const entryCSS = `
     border-radius: 8px; color: #fff; cursor: pointer; outline: none;
     font: 16px/24px Roboto, Noto, sans-serif;
   }
-  .item:hover, .item:focus-visible { background: rgba(255, 255, 255, 0.1); }
+  .item:hover, .item:focus-visible, :host([active]) .item { background: rgba(255, 255, 255, 0.1); }
   .item svg { flex: none; }
   .item span { margin-left: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :host([collapsed]) .item { display: block; height: auto; padding: 12px 0; text-align: center; }
@@ -103,7 +109,7 @@ const entryCSS = `
 function makeEntry() {
   const host = document.createElement(ENTRY);
   const root = host.attachShadow({ mode: 'closed' });
-  const open = () => openPanel();
+  const open = () => toggleSettingsPage();
   root.append(
     h('style', {}, entryCSS),
     h('div', {
@@ -124,6 +130,7 @@ function placeEntries() {
       lib.after(entry);
     }
     entry.toggleAttribute('collapsed', lib.hasAttribute('is-collapsed'));
+    entry.toggleAttribute('active', Boolean(settingsPage));
   }
   for (const entry of document.querySelectorAll(ENTRY)) {
     const prev = entry.previousElementSibling;
@@ -131,27 +138,31 @@ function placeEntries() {
   }
 }
 
-// ---- settings panel ----
+// ---- settings page ----
+//
+// Settings are a page of YouTube Music's own kind rather than a dialog: it
+// fills the content area between the sidebar, the top bar and the player
+// bar, hides the page under it, and goes away when YouTube Music navigates
+// anywhere (a sidebar entry, search, a link), on Esc or on its own entry.
 
-const panelCSS = `
-  .backdrop {
-    position: fixed; inset: 0; z-index: 10001; background: rgba(0, 0, 0, 0.6);
-    display: flex; align-items: center; justify-content: center;
-    font: 14px/20px Roboto, Noto, sans-serif; color: #fff; -webkit-app-region: no-drag;
+const pageCSS = `
+  :host { all: initial; }
+  .page {
+    position: fixed; top: 64px; right: 0; bottom: var(--bottom, 0px); left: var(--left, 240px);
+    z-index: 2; overflow-y: auto; color: #fff; -webkit-app-region: no-drag;
+    font: 14px/20px Roboto, Noto, sans-serif; scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   }
-  .panel {
-    width: min(480px, calc(100vw - 48px)); background: #212121; border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); padding: 20px 24px 24px;
+  .inner { max-width: 1478px; margin: 0 auto; padding: 40px clamp(16px, 9.6%, 120px) 64px; box-sizing: border-box; }
+  h1 { margin: 0 0 8px; font: 700 45px/54px "YouTube Sans", Roboto, sans-serif; }
+  section { margin-top: 40px; }
+  h2 { margin: 0 0 8px; font: 700 28px/33.6px "YouTube Sans", Roboto, sans-serif; }
+  .row {
+    display: flex; align-items: center; gap: 24px; padding: 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1); max-width: 840px;
   }
-  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-  h2 { margin: 0; font: 500 20px/28px Roboto, Noto, sans-serif; }
-  .close {
-    width: 40px; height: 40px; margin-right: -8px; border: 0; border-radius: 50%;
-    background: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
-  }
-  .close:hover, .close:focus-visible { background: rgba(255, 255, 255, 0.1); outline: none; }
-  .row { display: flex; align-items: center; gap: 16px; padding: 12px 0; }
   label.row { cursor: pointer; }
+  .row.off { opacity: 0.45; pointer-events: none; }
   .row .text { flex: 1; }
   .name { font-size: 16px; line-height: 24px; }
   .hint { color: #aaa; }
@@ -169,147 +180,208 @@ const panelCSS = `
   .switch input:checked ~ .knob { transform: translateX(16px); background: #3ea6ff; }
   .switch input:focus-visible ~ .knob { outline: 2px solid #fff; outline-offset: 2px; }
   .switch input:disabled ~ * { opacity: 0.5; }
-  input[type=range] { width: 160px; accent-color: #3ea6ff; }
+  input[type=range] { width: 200px; accent-color: #3ea6ff; }
+  .value { width: 44px; text-align: right; color: #aaa; font-variant-numeric: tabular-nums; }
   select {
-    max-width: 220px; height: 36px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+    max-width: 280px; height: 36px; padding: 0 10px; border-radius: 8px; cursor: pointer;
     border: 1px solid rgba(255, 255, 255, 0.2); background: #2b2b2b; color: #fff;
     font: 14px Roboto, Noto, sans-serif; color-scheme: dark;
   }
   select:focus-visible { outline: 2px solid #3ea6ff; outline-offset: 1px; }
-  .value { width: 40px; text-align: right; color: #aaa; font-variant-numeric: tabular-nums; }
-  .note { margin: -4px 0 4px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: #aaa; }
+  .note {
+    max-width: 840px; box-sizing: border-box; margin-top: 16px; padding: 12px 16px;
+    border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: #aaa;
+  }
   .note:empty { display: none; }
   .note.ok { color: #9ad59a; }
-  .status { margin-top: 4px; color: #aaa; }
-  .actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+  .status { max-width: 840px; margin-top: 12px; color: #aaa; }
+  .status:empty { display: none; }
+  .status.error { color: #ff6e6e; }
+  .actions { margin-top: 12px; }
   .actions[hidden] { display: none; }
   .reload {
     height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: #fff; color: #0f0f0f;
     font: 500 14px/36px Roboto, Noto, sans-serif; cursor: pointer;
   }
   .reload:hover { background: #d9d9d9; }
-  .status:empty { display: none; }
-  .status.error { color: #ff6e6e; }
 `;
 
-let panel = null;
+let settingsPage = null; // { host, place, close }
 
-async function openPanel() {
-  if (panel) return;
+function toggleSettingsPage() {
+  if (settingsPage) settingsPage.close();
+  else openSettingsPage();
+}
+
+// Where the page goes: right of whichever sidebar shows, above the player
+// bar when there is one.
+function placeSettingsPage(page) {
+  let left = 0;
+  for (const sel of ['#guide-wrapper', '#mini-guide']) {
+    const r = document.querySelector(sel)?.getBoundingClientRect();
+    if (r && r.width > 0 && r.right > left) left = r.right;
+  }
+  const state = document.querySelector('ytmusic-app-layout')?.getAttribute('player-ui-state');
+  page.style.setProperty('--left', `${Math.round(left)}px`);
+  page.style.setProperty('--bottom', state && state !== 'INACTIVE' ? '72px' : '0px');
+}
+
+const toggleRow = (name, hint, input) =>
+  h('label', { class: 'row' },
+    h('div', { class: 'text' }, h('div', { class: 'name' }, name), h('div', { class: 'hint' }, hint)),
+    h('span', { class: 'switch' }, input, h('span', { class: 'track' }), h('span', { class: 'knob' })));
+
+async function openSettingsPage() {
+  if (settingsPage) return;
+  // The player page would cover this one: bring it down first.
+  if (document.querySelector('ytmusic-app-layout')?.getAttribute('player-ui-state') === 'PLAYER_PAGE_OPEN') {
+    document.querySelector('ytmusic-player-bar .toggle-player-page-button')?.click();
+  }
   const host = document.createElement('ytmusium-settings');
   const root = host.attachShadow({ mode: 'closed' });
+  const sw = () => h('input', { type: 'checkbox', role: 'switch', disabled: true });
 
-  const toggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
-  const lyricsToggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
-  const discordToggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
   const langSelect = h('select', { 'aria-label': tr('language.name') },
     h('option', { value: 'auto' }, tr('language.auto')),
     ...I18N.langs.map(l => h('option', { value: l }, I18N.names[l])));
+  const transparentToggle = sw();
   const slider = h('input', { type: 'range', min: '0', max: '90', step: '5', 'aria-label': tr('transparency.name') });
   const value = h('span', { class: 'value' });
-  const status = h('div', { class: 'status' });
+  const blurToggle = sw();
   const blurNote = h('div', { class: 'note' });
-  // Ad filters that work inside the page apply from its next load.
+  const adblockToggle = sw();
+  const lyricsToggle = sw();
+  const discordToggle = sw();
+  const status = h('div', { class: 'status' });
   const actions = h('div', { class: 'actions', hidden: true },
     h('button', { class: 'reload', onclick: () => ipcRenderer.send('page:reload') }, tr('reload')));
   const say = (msg, error = false) => { status.textContent = msg; status.classList.toggle('error', error); };
 
-  const close = () => {
+  const sliderRow = h('div', { class: 'row' },
+    h('div', { class: 'text' }, h('div', { class: 'name' }, tr('transparency.name')), h('div', { class: 'hint' }, tr('transparency.hint'))),
+    slider, value);
+  const blurRow = toggleRow(tr('blurInside.name'), tr('blurInside.hint'), blurToggle);
+
+  const page = h('div', { class: 'page', role: 'main', 'aria-label': tr('settings.title') },
+    h('div', { class: 'inner' },
+      h('h1', {}, tr('settings.title')),
+      h('section', {},
+        h('h2', {}, tr('section.general')),
+        h('div', { class: 'row' },
+          h('div', { class: 'text' }, h('div', { class: 'name' }, tr('language.name')), h('div', { class: 'hint' }, tr('language.hint'))),
+          langSelect)),
+      h('section', {},
+        h('h2', {}, tr('section.appearance')),
+        toggleRow(tr('transparent.name'), tr('transparent.hint'), transparentToggle),
+        sliderRow,
+        blurRow,
+        blurNote),
+      h('section', {},
+        h('h2', {}, tr('section.playback')),
+        toggleRow(tr('adblock.name'), tr('adblock.hint'), adblockToggle),
+        status, actions,
+        toggleRow(tr('lyrics.name'), tr('lyrics.hint'), lyricsToggle)),
+      h('section', {},
+        h('h2', {}, tr('section.integrations')),
+        toggleRow(tr('discord.name'), tr('discord.hint'), discordToggle))));
+  root.append(h('style', {}, pageCSS), page);
+
+  // Away when YouTube Music goes anywhere, or on Esc.
+  const startURL = location.href;
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const onNav = () => close();
+  // A sidebar entry closes it even when YouTube Music stays where it is.
+  const onClick = e => {
+    const entry = e.target instanceof Element && e.target.closest('ytmusic-guide-entry-renderer');
+    if (entry) close();
+  };
+  const tick = setInterval(() => {
+    if (location.href !== startURL) return close();
+    placeSettingsPage(page);
+  }, 200);
+  function close() {
+    clearInterval(tick);
     host.remove();
     document.removeEventListener('keydown', onKey, true);
-    panel = null;
-  };
-  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-
-  const backdrop = h('div', { class: 'backdrop', onclick: e => { if (e.target === backdrop) close(); } },
-    h('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('settings.title') },
-      h('header', {},
-        h('h2', {}, tr('settings.title')),
-        h('button', { class: 'close', 'aria-label': tr('close'), onclick: close }, icon(ICONS.close))),
-      h('label', { class: 'row' },
-        h('div', { class: 'text' },
-          h('div', { class: 'name' }, tr('adblock.name')),
-          h('div', { class: 'hint' }, tr('adblock.hint'))),
-        h('span', { class: 'switch' }, toggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
-      h('label', { class: 'row' },
-        h('div', { class: 'text' },
-          h('div', { class: 'name' }, tr('lyrics.name')),
-          h('div', { class: 'hint' }, tr('lyrics.hint'))),
-        h('span', { class: 'switch' }, lyricsToggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
-      h('label', { class: 'row' },
-        h('div', { class: 'text' },
-          h('div', { class: 'name' }, tr('discord.name')),
-          h('div', { class: 'hint' }, tr('discord.hint'))),
-        h('span', { class: 'switch' }, discordToggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
-      h('div', { class: 'row' },
-        h('div', { class: 'text' },
-          h('div', { class: 'name' }, tr('transparency.name')),
-          h('div', { class: 'hint' }, tr('transparency.hint'))),
-        slider, value),
-      h('div', { class: 'row' },
-        h('div', { class: 'text' },
-          h('div', { class: 'name' }, tr('language.name')),
-          h('div', { class: 'hint' }, tr('language.hint'))),
-        langSelect),
-      blurNote,
-      status,
-      actions));
-  root.append(h('style', {}, panelCSS), backdrop);
+    document.removeEventListener('yt-navigate-start', onNav, true);
+    document.removeEventListener('click', onClick, true);
+    for (const e of document.querySelectorAll(ENTRY)) e.removeAttribute('active');
+    document.documentElement.removeAttribute('ytmusium-settings-open');
+    settingsPage = null;
+  }
   document.addEventListener('keydown', onKey, true);
-  document.body.append(host);
-  panel = host;
+  document.addEventListener('yt-navigate-start', onNav, true);
+  document.addEventListener('click', onClick, true);
+  placeSettingsPage(page);
+  document.documentElement.append(host);
+  document.documentElement.setAttribute('ytmusium-settings-open', '');
+  settingsPage = { host, close };
+  for (const e of document.querySelectorAll(ENTRY)) e.setAttribute('active', '');
 
+  // Transparency off makes the level and the blur moot.
+  const showAppearance = s => {
+    sliderRow.classList.toggle('off', !s.transparent);
+    blurRow.classList.toggle('off', !s.transparent);
+  };
   const show = s => {
-    toggle.checked = s.adblock;
-    toggle.disabled = false;
-    lyricsToggle.checked = s.syncedLyrics;
-    lyricsToggle.disabled = false;
-    discordToggle.checked = s.discord;
-    discordToggle.disabled = false;
     langSelect.value = s.language;
+    transparentToggle.checked = s.transparent;
     slider.value = String(s.transparency);
     value.textContent = `${s.transparency}%`;
+    blurToggle.checked = s.blur;
+    adblockToggle.checked = s.adblock;
+    lyricsToggle.checked = s.syncedLyrics;
+    discordToggle.checked = s.discord;
+    for (const t of [transparentToggle, blurToggle, adblockToggle, lyricsToggle, discordToggle]) t.disabled = false;
+    showAppearance(s);
   };
-  show(await ipcRenderer.invoke('settings:get'));
-  toggle.focus();
+  const s0 = await ipcRenderer.invoke('settings:get');
+  if (!settingsPage) return;
+  show(s0);
   ipcRenderer.invoke('blur:hint').then(b => {
-    if (!b || !panel) return;
+    if (!b || !settingsPage) return;
     blurNote.textContent = b.text;
     blurNote.classList.toggle('ok', b.active);
   });
 
-  toggle.addEventListener('change', async () => {
-    const want = toggle.checked;
-    toggle.disabled = true;
-    say(want ? tr('adblock.enabling') : '');
-    const res = await ipcRenderer.invoke('settings:set', { adblock: want });
-    if (!panel) return;
-    if (res.error) {
-      toggle.checked = !want;
-      say(res.error, true);
-    } else {
-      say(tr(want ? 'adblock.on' : 'adblock.off'));
-      actions.hidden = false;
-    }
-    toggle.disabled = false;
-  });
-
-  discordToggle.addEventListener('change', () => ipcRenderer.invoke('settings:set', { discord: discordToggle.checked }));
+  const set = patch => ipcRenderer.invoke('settings:set', patch);
   // A new language reloads the page (the main process sees to it).
-  langSelect.addEventListener('change', () => ipcRenderer.invoke('settings:set', { language: langSelect.value }));
-
-  lyricsToggle.addEventListener('change', async () => {
-    await ipcRenderer.invoke('settings:set', { syncedLyrics: lyricsToggle.checked });
-    resetLyrics();
+  langSelect.addEventListener('change', () => set({ language: langSelect.value }));
+  transparentToggle.addEventListener('change', async () => {
+    const s = await set({ transparent: transparentToggle.checked });
+    if (s && !s.error) { applyLook(s); showAppearance(s); }
   });
-
+  blurToggle.addEventListener('change', async () => {
+    const s = await set({ blur: blurToggle.checked });
+    if (s && !s.error) applyLook(s);
+  });
   // The look follows the slider live; the value is saved when let go.
   slider.addEventListener('input', () => {
     const t = Number(slider.value);
     value.textContent = `${t}%`;
     applyLook({ transparency: t });
   });
-  slider.addEventListener('change', () => ipcRenderer.invoke('settings:set', { transparency: Number(slider.value) }));
+  slider.addEventListener('change', () => set({ transparency: Number(slider.value) }));
+  lyricsToggle.addEventListener('change', async () => {
+    await set({ syncedLyrics: lyricsToggle.checked });
+    resetLyrics();
+  });
+  discordToggle.addEventListener('change', () => set({ discord: discordToggle.checked }));
+  adblockToggle.addEventListener('change', async () => {
+    const want = adblockToggle.checked;
+    adblockToggle.disabled = true;
+    say(want ? tr('adblock.enabling') : '');
+    const res = await set({ adblock: want });
+    if (!settingsPage) return;
+    if (res.error) {
+      adblockToggle.checked = !want;
+      say(res.error, true);
+    } else {
+      say(tr(want ? 'adblock.on' : 'adblock.off'));
+      actions.hidden = false;
+    }
+    adblockToggle.disabled = false;
+  });
 }
 
 // ---- synced lyrics ----

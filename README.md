@@ -51,10 +51,15 @@ and the KDE blur setup are Linux-only.
   it. Maximised or full screen, the corners go square.
 - **Look** (`src/ytm/style.css`). The page draws a dark tint over the desktop
   and its panels turn see-through; the tint's opacity comes from the
-  transparency setting.
+  transparency setting. "Transparent background" off makes the window solid
+  like YouTube Music's own; "Blur" off gives solid bars instead of blurred
+  ones (and, on Windows, no Acrylic).
 - **Preload** (`src/ytm/preload.js`). Window controls, the hairline frame,
   **Налаштування** below Library (full and collapsed sidebar) and the settings
-  panel. Google's pages enforce Trusted Types, so the DOM is built with
+  page: a page of YouTube Music's own kind (its fonts and margins) in the
+  content area, in sections (General, Appearance, Playback, Integrations),
+  that hides the page under it and goes away when YouTube Music navigates
+  anywhere, on a sidebar entry, on Esc or on its own entry. Google's pages enforce Trusted Types, so the DOM is built with
   `createElement`, never `innerHTML`.
 - **Player** (`src/ytm/page.js`). Once a second the main process evaluates it
   in the page's own world: it reads the track from the player API, whose
@@ -143,4 +148,6 @@ npm test
 
 `YTMUSIUM_TEST=1` opens the DevTools protocol on port 9555 (or
 `YTMUSIUM_DEBUG_PORT`) and leaves Discord alone (`YTMUSIUM_DISCORD=1` to
-show statuses anyway); `YTMUSIUM_DATA=<dir>` keeps a test's data elsewhere.
+show statuses anyway); `YTMUSIUM_DATA=<dir>` keeps a test's data elsewhere; `YTMUSIUM_HIDDEN=1`
+never shows the window and `YTMUSIUM_OFFSCREEN=1` draws it off screen, so it
+can still be clicked and photographed over the DevTools protocol.

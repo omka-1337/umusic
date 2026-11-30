@@ -78,13 +78,16 @@ function uiLang() {
 }
 const tr = (key, vars) => i18n.t(uiLang(), key, vars);
 
+// Acrylic (Windows) only while the window is see-through and blurred.
+const acrylic = () => { const s = settings.get(); return s.transparent && s.blur; };
+
 function createWindow(adblock) {
   win = new BaseWindow({
     width: 1280, height: 820, minWidth: 480, minHeight: 360,
     frame: false, transparent: true, backgroundColor: '#00000000',
     // Windows 11 (22H2 and later) blurs what is behind the window itself;
     // older Windows and Linux ignore this (on Linux blur is the compositor's).
-    backgroundMaterial: 'acrylic',
+    backgroundMaterial: acrylic() ? 'acrylic' : 'none',
     title: 'YouTube Music', icon: ICON,
     // YTMUSIUM_HIDDEN=1: never shown, so checks run without taking the screen.
     show: process.env.YTMUSIUM_HIDDEN !== '1',
@@ -100,6 +103,9 @@ function createWindow(adblock) {
       contextIsolation: true,
       sandbox: true,
       backgroundThrottling: false, // keep presence going while minimised
+      // YTMUSIUM_OFFSCREEN=1 (tests): drawn off screen, so a hidden window can
+      // still be clicked and photographed.
+      offscreen: TEST && process.env.YTMUSIUM_OFFSCREEN === '1',
     },
   });
   view.setBackgroundColor('#00000000');
@@ -157,6 +163,13 @@ function createWindow(adblock) {
   if (settings.get().adblock) {
     adblock.set(ses, true).catch(err => log(`adblock: ${err.message}`));
   }
+  // Google's consent page writes a PREF of its own, language included: when
+  // YouTube Music then shows another language than the chosen one, set it
+  // again (after the reload it matches, so this happens once).
+  wc.on('did-navigate', (_e, url) => {
+    if (!isYTMusic(url) || settings.get().language === 'auto') return;
+    language.sync(settings, ses).then(changed => { if (changed) wc.reload(); }, err => log(`language: ${err.message}`));
+  });
   // YouTube Music's language follows the setting before the page loads.
   language.sync(settings, ses).catch(err => log(`language: ${err.message}`)).finally(() => wc.loadURL(HOME));
   win.on('closed', () => { win = null; view = null; app.quit(); });
@@ -234,9 +247,12 @@ function wireIPC(adblock, lyrics, discord) {
   ipcMain.handle('settings:set', async (e, patch) => {
     if (!fromYTMusic(e) || !patch || typeof patch !== 'object') return { error: tr('forbidden') };
     // Only what the panel shows; ytmLangBefore is the app's own.
-    const allowed = ['adblock', 'transparency', 'syncedLyrics', 'discord', 'language'];
+    const allowed = ['adblock', 'transparent', 'transparency', 'blur', 'syncedLyrics', 'discord', 'language'];
     const before = settings.get();
     const next = settings.update(Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k))));
+    if (process.platform === 'win32' && (next.transparent !== before.transparent || next.blur !== before.blur)) {
+      win.setBackgroundMaterial(acrylic() ? 'acrylic' : 'none');
+    }
     if (next.language !== before.language) {
       // A new language: YouTube Music's PREF follows, and the page reloads
       // so that both it and the app's words change.

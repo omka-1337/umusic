@@ -111,3 +111,14 @@ ytmusium-lyrics { display: block; padding: 16px 8px 45vh; }
 .ytmusium-line.past { color: rgba(255, 255, 255, 0.55); }
 .ytmusium-line.active { color: #fff; transform: scale(1.03); }
 .ytmusium-lyrics-source { margin-top: 28px; color: rgba(255, 255, 255, 0.45); font: 12px Roboto, Noto, sans-serif; }
+
+/* Blur off (or no transparency at all): solid bars, no backdrop-filter. */
+html[ytmusium-noblur] #nav-bar-background,
+html[ytmusium-noblur] #player-bar-background {
+  backdrop-filter: none !important;
+  background: rgb(22, 22, 24) !important;
+}
+
+/* The settings page (preload.js) stands in for the page under it. */
+html[ytmusium-settings-open] ytmusic-app-layout > #content { visibility: hidden !important; }
+html[ytmusium-settings-open] ytmusic-guide-entry-renderer[active] tp-yt-paper-item { background: transparent !important; }

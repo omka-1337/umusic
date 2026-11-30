@@ -8,8 +8,12 @@ const { LANGS } = require('./i18n');
 
 const DEFAULTS = Object.freeze({
   adblock: false,
+  // A see-through window at all; off makes it solid like YouTube Music.
+  transparent: true,
   // How much of the desktop shows through the window, 0–90 %.
   transparency: 30,
+  // Blur under the bars (and, on Windows 11, Acrylic behind the window).
+  blur: true,
   // Time-synced lyrics from LRCLIB in the Lyrics tab.
   syncedLyrics: true,
   // "Listening to" status in Discord.
@@ -25,6 +29,8 @@ const DEFAULTS = Object.freeze({
 function clean(s) {
   const out = { ...DEFAULTS };
   if (s && typeof s.adblock === 'boolean') out.adblock = s.adblock;
+  if (s && typeof s.transparent === 'boolean') out.transparent = s.transparent;
+  if (s && typeof s.blur === 'boolean') out.blur = s.blur;
   if (s && typeof s.syncedLyrics === 'boolean') out.syncedLyrics = s.syncedLyrics;
   if (s && typeof s.discord === 'boolean') out.discord = s.discord;
   if (s && (s.language === 'auto' || LANGS.includes(s.language))) out.language = s.language;
