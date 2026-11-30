@@ -5,6 +5,7 @@
 
 const { execFile } = require('node:child_process');
 const os = require('node:os');
+const { t } = require('./i18n');
 
 const CLASS = 'ytmusium-electron';
 
@@ -18,23 +19,12 @@ function desktop(env = process.env, platform = process.platform) {
   return 'other';
 }
 
-// hint returns the advice for the desktop; active says the blur already works.
-function hint(de, active = false) {
-  if (active) return 'Розмиття фону працює.';
-  switch (de) {
-    case 'windows':
-      return 'Розмиття фону (Acrylic) потребує Windows 11 версії 22H2 або новішої. На старішій Windows зменшіть прозорість, щоб текст краще читався.';
-    case 'kde':
-      return `Розмиття в KDE Plasma дає ефект Better Blur DX. У «Ефектах стільниці» вимкніть «Розмиття», увімкніть Better Blur DX і додайте до нього клас вікна «${CLASS}».`;
-    case 'gnome':
-      return `Розмиття в GNOME дає розширення Blur my Shell: у розділі «Програми» додайте вікно «${CLASS}».`;
-    case 'hyprland':
-      return 'Hyprland сам розмиває прозорі вікна, якщо в конфігурації ввімкнено decoration { blur { enabled = true } }.';
-    case 'sway':
-      return `Звичайний Sway розмиття не вміє, а SwayFX вміє: blur enable і правило для app_id «${CLASS}».`;
-    default:
-      return 'Розмиття фону за вікном залежить від робочого столу. Якщо його немає, зменшіть прозорість, щоб текст краще читався.';
-  }
+// hint returns the advice for the desktop in lang; active says the blur
+// already works.
+function hint(de, active = false, lang = 'uk') {
+  if (active) return t(lang, 'blur.active');
+  const key = { windows: 'blur.windows', kde: 'blur.kde', gnome: 'blur.gnome', hyprland: 'blur.hyprland', sway: 'blur.sway' }[de] || 'blur.other';
+  return t(lang, key, { cls: CLASS });
 }
 
 // kdeBlurActive asks KWin whether Better Blur DX is loaded.
@@ -51,10 +41,10 @@ function windowsAcrylic(release = os.release()) {
   return build >= 22621;
 }
 
-async function blurHint(env = process.env, platform = process.platform) {
+async function blurHint(env = process.env, platform = process.platform, lang = 'uk') {
   const de = desktop(env, platform);
   const active = de === 'kde' ? await kdeBlurActive() : de === 'windows' ? windowsAcrylic() : false;
-  return { desktop: de, active, text: hint(de, active) };
+  return { desktop: de, active, text: hint(de, active, lang) };
 }
 
 module.exports = { desktop, hint, blurHint, windowsAcrylic, CLASS };

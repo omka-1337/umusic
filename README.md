@@ -82,6 +82,14 @@ and the KDE blur setup are Linux-only.
   seeks there, scrolling by hand pauses the following for a few seconds.
   Without synced lyrics the tab keeps YouTube Music's text. A setting turns
   it off.
+- **Language** (`src/i18n.js`, `src/language.js`). The app's own words
+  (settings, sign-in card, window controls, hints) come in Ukrainian,
+  English, Russian and Polish. The language setting is either "Automatic"
+  (YouTube Music keeps its own choice and the app follows the language the
+  page shows, English when it doesn't speak it) or one of those four: then
+  the app puts it into YouTube's PREF cookie (`hl`), where YouTube Music's
+  own language menu keeps it, and reloads. The language YouTube Music had
+  before is saved and goes back when "Automatic" is chosen again.
 - **Sign-in through Firefox** (`src/firefoxlogin.js`). Google refuses
   sign-in in embedded browsers, Electron included, and tells them apart from
   Chrome by more than the user agent. So a sign-in link opens a real Firefox

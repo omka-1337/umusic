@@ -4,6 +4,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { LANGS } = require('./i18n');
 
 const DEFAULTS = Object.freeze({
   adblock: false,
@@ -13,6 +14,12 @@ const DEFAULTS = Object.freeze({
   syncedLyrics: true,
   // "Listening to" status in Discord.
   discord: true,
+  // 'auto' leaves the language to YouTube Music, the app following it;
+  // otherwise one of i18n.LANGS for both.
+  language: 'auto',
+  // YouTube Music's own language before the app first set one ('' for none),
+  // which 'auto' puts back; null when nothing is saved.
+  ytmLangBefore: null,
 });
 
 function clean(s) {
@@ -20,6 +27,8 @@ function clean(s) {
   if (s && typeof s.adblock === 'boolean') out.adblock = s.adblock;
   if (s && typeof s.syncedLyrics === 'boolean') out.syncedLyrics = s.syncedLyrics;
   if (s && typeof s.discord === 'boolean') out.discord = s.discord;
+  if (s && (s.language === 'auto' || LANGS.includes(s.language))) out.language = s.language;
+  if (s && typeof s.ytmLangBefore === 'string' && /^[A-Za-z-]{0,12}$/.test(s.ytmLangBefore)) out.ytmLangBefore = s.ytmLangBefore;
   if (s && Number.isFinite(s.transparency)) out.transparency = Math.min(90, Math.max(0, Math.round(s.transparency)));
   return out;
 }

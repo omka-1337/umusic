@@ -18,3 +18,11 @@ test('defaults, clamping and saving', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('language settings', () => {
+  assert.strictEqual(clean({ language: 'pl' }).language, 'pl');
+  assert.strictEqual(clean({ language: 'xx' }).language, 'auto');
+  assert.strictEqual(clean({ ytmLangBefore: 'uk' }).ytmLangBefore, 'uk');
+  assert.strictEqual(clean({ ytmLangBefore: '' }).ytmLangBefore, '');
+  assert.strictEqual(clean({ ytmLangBefore: '<script>' }).ytmLangBefore, null);
+});

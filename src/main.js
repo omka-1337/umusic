@@ -17,6 +17,8 @@ const { Adblock } = require('./adblock');
 const { blurHint } = require('./desktop');
 const { Lyrics } = require('./lyrics');
 const firefoxLogin = require('./firefoxlogin');
+const i18n = require('./i18n');
+const language = require('./language');
 
 const HOME = 'https://music.youtube.com/';
 const RADIUS = 12;
@@ -64,8 +66,19 @@ function isYTMusic(url) {
 
 let win = null;
 let view = null;
+let settings = null; // set when the app is ready
+// The language YouTube Music shows, as its page reports it.
+let pageLang = '';
 
-function createWindow(settings, adblock) {
+// uiLang is the language of the app's own words: the chosen one, or with
+// 'auto' YouTube Music's (English when the app doesn't speak it).
+function uiLang() {
+  const chosen = settings ? settings.get().language : 'auto';
+  return chosen !== 'auto' ? chosen : i18n.pick(pageLang);
+}
+const tr = (key, vars) => i18n.t(uiLang(), key, vars);
+
+function createWindow(adblock) {
   win = new BaseWindow({
     width: 1280, height: 820, minWidth: 480, minHeight: 360,
     frame: false, transparent: true, backgroundColor: '#00000000',
@@ -124,7 +137,7 @@ function createWindow(settings, adblock) {
       // don't go round again.
       passiveAt = 0;
       log('signin: Google did not pass the session on to YouTube');
-      tellSignIn('error', 'Google не передав вхід у YouTube. Спробуйте увійти ще раз.');
+      tellSignIn('error', tr('signin.notPassed'));
       wc.loadURL(HOME);
     } else {
       signIn();
@@ -144,7 +157,8 @@ function createWindow(settings, adblock) {
   if (settings.get().adblock) {
     adblock.set(ses, true).catch(err => log(`adblock: ${err.message}`));
   }
-  wc.loadURL(HOME);
+  // YouTube Music's language follows the setting before the page loads.
+  language.sync(settings, ses).catch(err => log(`language: ${err.message}`)).finally(() => wc.loadURL(HOME));
   win.on('closed', () => { win = null; view = null; app.quit(); });
 }
 
@@ -163,9 +177,7 @@ function signIn() {
   const tell = tellSignIn;
   const firefox = firefoxLogin.findFirefox();
   if (!firefox) {
-    tell('error', process.platform === 'win32'
-      ? 'Не знайдено Firefox, через який іде вхід. Перевстановіть програму.'
-      : 'Для входу потрібен Firefox або браузер на його основі (LibreWolf, Zen, Waterfox). Встановіть один із них.');
+    tell('error', tr(process.platform === 'win32' ? 'signin.noFirefoxWin' : 'signin.noFirefoxLinux'));
     return;
   }
   const abort = new AbortController();
@@ -183,12 +195,12 @@ function signIn() {
       view.webContents.loadURL(firefoxLogin.PASSIVE_URL);
     }, err => {
       log(`signin: ${err.message}`);
-      tell('error', `Не вдалося увійти: ${err.message}`);
+      tell('error', tr('signin.failed', { error: err.message }));
     })
     .finally(() => { signingIn = null; });
 }
 
-function wireIPC(settings, adblock, lyrics, discord) {
+function wireIPC(adblock, lyrics, discord) {
   ipcMain.on('window:minimise', e => { if (fromView(e)) win.minimize(); });
   ipcMain.on('window:toggle-maximise', e => {
     if (!fromView(e)) return;
@@ -199,7 +211,14 @@ function wireIPC(settings, adblock, lyrics, discord) {
   ipcMain.on('signin:cancel', e => { if (fromView(e) && signingIn) signingIn.abort(); });
 
   ipcMain.handle('settings:get', e => (fromView(e) ? settings.get() : null));
-  ipcMain.handle('blur:hint', e => (fromView(e) ? blurHint() : null));
+  ipcMain.handle('blur:hint', e => (fromView(e) ? blurHint(process.env, process.platform, uiLang()) : null));
+  // The preload's words, in the language of the page it is on.
+  ipcMain.handle('i18n:get', (e, tag) => {
+    if (!fromView(e)) return null;
+    if (typeof tag === 'string' && tag) pageLang = tag;
+    const lang = uiLang();
+    return { lang, strings: i18n.STRINGS[lang], langs: i18n.LANGS, names: i18n.NAMES };
+  });
   // Synced lyrics for the video the page shows; null until the player
   // reports that video (the page asks again).
   ipcMain.handle('lyrics:get', async (e, id) => {
@@ -213,9 +232,18 @@ function wireIPC(settings, adblock, lyrics, discord) {
     view.webContents.executeJavaScript(`(p => p && p.seekTo(${Number(t)}, true))(document.getElementById('movie_player'))`).catch(() => {});
   });
   ipcMain.handle('settings:set', async (e, patch) => {
-    if (!fromYTMusic(e) || !patch || typeof patch !== 'object') return { error: 'недозволений запит' };
+    if (!fromYTMusic(e) || !patch || typeof patch !== 'object') return { error: tr('forbidden') };
+    // Only what the panel shows; ytmLangBefore is the app's own.
+    const allowed = ['adblock', 'transparency', 'syncedLyrics', 'discord', 'language'];
     const before = settings.get();
-    const next = settings.update(patch);
+    const next = settings.update(Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k))));
+    if (next.language !== before.language) {
+      // A new language: YouTube Music's PREF follows, and the page reloads
+      // so that both it and the app's words change.
+      try { await language.sync(settings, view.webContents.session); } catch (err) { log(`language: ${err.message}`); }
+      log(`language: ${next.language}`);
+      view.webContents.reload();
+    }
     if (next.discord !== before.discord) {
       discord.enable(next.discord);
       log(`discord: ${next.discord ? 'on' : 'off'}`);
@@ -227,7 +255,7 @@ function wireIPC(settings, adblock, lyrics, discord) {
       } catch (err) {
         settings.update({ adblock: before.adblock });
         log(`adblock: ${err.message}`);
-        return { error: `Не вдалося завантажити фільтри: ${err.message}` };
+        return { error: tr('adblock.failed', { error: err.message }) };
       }
     }
     return next;
@@ -267,7 +295,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     const dir = app.getPath('userData');
-    const settings = new Settings(dir);
+    settings = new Settings(dir);
     const adblock = new Adblock({ dir, log, debug: TEST });
     // Tests leave the real Discord alone unless asked to show a status.
     const client = TEST && process.env.YTMUSIUM_DISCORD !== '1' ? { set() {}, close() {} } : new Discord({ log });
@@ -277,8 +305,8 @@ if (!app.requestSingleInstanceLock()) {
       client.close();
       if (signingIn) signingIn.abort(); // closes the sign-in Firefox too
     });
-    wireIPC(settings, adblock, new Lyrics({ log }), discord);
-    createWindow(settings, adblock);
+    wireIPC(adblock, new Lyrics({ log }), discord);
+    createWindow(adblock);
     followPlayer(discord);
     log('started');
   });

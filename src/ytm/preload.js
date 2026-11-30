@@ -8,6 +8,12 @@ const { ipcRenderer } = require('electron');
 
 const SVG = 'http://www.w3.org/2000/svg';
 
+// The app's words in the language the main process picks (src/i18n.js):
+// loaded before anything is drawn.
+let I18N = { lang: 'en', strings: {}, langs: [], names: {} };
+const tr = (key, vars = {}) =>
+  (I18N.strings[key] || key).replace(/\{(\w+)\}/g, (all, name) => (name in vars ? String(vars[name]) : all));
+
 // h builds an element: h('div', {class: 'x', onclick}, child, 'text', ...).
 function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
@@ -56,9 +62,9 @@ function addChrome() {
     h('button', { class: cls, title, 'aria-label': title, onclick: () => ipcRenderer.send(channel) }, icon(d, 18));
   document.documentElement.append(
     h('div', { id: 'ytmusium-controls' },
-      button('min', 'Згорнути', ICONS.minimise, 'window:minimise'),
-      button('max', 'Розгорнути', ICONS.maximise, 'window:toggle-maximise'),
-      button('close', 'Закрити', ICONS.close, 'window:close')),
+      button('min', tr('controls.minimise'), ICONS.minimise, 'window:minimise'),
+      button('max', tr('controls.maximise'), ICONS.maximise, 'window:toggle-maximise'),
+      button('close', tr('controls.close'), ICONS.close, 'window:close')),
     h('div', { id: 'ytmusium-frame' }));
   // Double-click on the title bar's empty part maximises, like a real one.
   document.addEventListener('dblclick', e => {
@@ -89,7 +95,7 @@ const entryCSS = `
   :host([collapsed]) .item { display: block; height: auto; padding: 12px 0; text-align: center; }
   :host([collapsed]) .item svg { display: block; margin: 0 auto 5px; }
   :host([collapsed]) .item span { display: block; margin: 0; font: 500 10px/12px Roboto, Noto, sans-serif; }
-  /* "Налаштування" is 70px wide at 10px and the collapsed entry 56px. */
+  /* The full word may not fit the 56px collapsed entry ("Налаштування" is 70px). */
   .short, :host([collapsed]) .full { display: none !important; }
   :host([collapsed]) .short { display: block !important; }
 `;
@@ -101,10 +107,10 @@ function makeEntry() {
   root.append(
     h('style', {}, entryCSS),
     h('div', {
-      class: 'item', role: 'link', tabindex: '0', title: 'Налаштування', 'aria-label': 'Налаштування',
+      class: 'item', role: 'link', tabindex: '0', title: tr('settings.title'), 'aria-label': tr('settings.title'),
       onclick: open,
       onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
-    }, icon(ICONS.gear), h('span', { class: 'full' }, 'Налаштування'), h('span', { class: 'short' }, 'Налашт.')));
+    }, icon(ICONS.gear), h('span', { class: 'full' }, tr('settings.title')), h('span', { class: 'short' }, tr('settings.short'))));
   return host;
 }
 
@@ -164,6 +170,12 @@ const panelCSS = `
   .switch input:focus-visible ~ .knob { outline: 2px solid #fff; outline-offset: 2px; }
   .switch input:disabled ~ * { opacity: 0.5; }
   input[type=range] { width: 160px; accent-color: #3ea6ff; }
+  select {
+    max-width: 220px; height: 36px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.2); background: #2b2b2b; color: #fff;
+    font: 14px Roboto, Noto, sans-serif; color-scheme: dark;
+  }
+  select:focus-visible { outline: 2px solid #3ea6ff; outline-offset: 1px; }
   .value { width: 40px; text-align: right; color: #aaa; font-variant-numeric: tabular-nums; }
   .note { margin: -4px 0 4px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: #aaa; }
   .note:empty { display: none; }
@@ -190,13 +202,16 @@ async function openPanel() {
   const toggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
   const lyricsToggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
   const discordToggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
-  const slider = h('input', { type: 'range', min: '0', max: '90', step: '5', 'aria-label': 'Прозорість фону' });
+  const langSelect = h('select', { 'aria-label': tr('language.name') },
+    h('option', { value: 'auto' }, tr('language.auto')),
+    ...I18N.langs.map(l => h('option', { value: l }, I18N.names[l])));
+  const slider = h('input', { type: 'range', min: '0', max: '90', step: '5', 'aria-label': tr('transparency.name') });
   const value = h('span', { class: 'value' });
   const status = h('div', { class: 'status' });
   const blurNote = h('div', { class: 'note' });
   // Ad filters that work inside the page apply from its next load.
   const actions = h('div', { class: 'actions', hidden: true },
-    h('button', { class: 'reload', onclick: () => ipcRenderer.send('page:reload') }, 'Оновити сторінку'));
+    h('button', { class: 'reload', onclick: () => ipcRenderer.send('page:reload') }, tr('reload')));
   const say = (msg, error = false) => { status.textContent = msg; status.classList.toggle('error', error); };
 
   const close = () => {
@@ -207,30 +222,35 @@ async function openPanel() {
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
 
   const backdrop = h('div', { class: 'backdrop', onclick: e => { if (e.target === backdrop) close(); } },
-    h('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Налаштування' },
+    h('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('settings.title') },
       h('header', {},
-        h('h2', {}, 'Налаштування'),
-        h('button', { class: 'close', 'aria-label': 'Закрити', onclick: close }, icon(ICONS.close))),
+        h('h2', {}, tr('settings.title')),
+        h('button', { class: 'close', 'aria-label': tr('close'), onclick: close }, icon(ICONS.close))),
       h('label', { class: 'row' },
         h('div', { class: 'text' },
-          h('div', { class: 'name' }, 'Блокування реклами'),
-          h('div', { class: 'hint' }, 'Фільтри uBlock Origin і EasyList')),
+          h('div', { class: 'name' }, tr('adblock.name')),
+          h('div', { class: 'hint' }, tr('adblock.hint'))),
         h('span', { class: 'switch' }, toggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
       h('label', { class: 'row' },
         h('div', { class: 'text' },
-          h('div', { class: 'name' }, 'Синхронізований текст пісень'),
-          h('div', { class: 'hint' }, 'З LRCLIB; туди йдуть назва, виконавець і тривалість треку')),
+          h('div', { class: 'name' }, tr('lyrics.name')),
+          h('div', { class: 'hint' }, tr('lyrics.hint'))),
         h('span', { class: 'switch' }, lyricsToggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
       h('label', { class: 'row' },
         h('div', { class: 'text' },
-          h('div', { class: 'name' }, 'Статус у Discord'),
-          h('div', { class: 'hint' }, 'Показувати в Discord, що ви слухаєте')),
+          h('div', { class: 'name' }, tr('discord.name')),
+          h('div', { class: 'hint' }, tr('discord.hint'))),
         h('span', { class: 'switch' }, discordToggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
       h('div', { class: 'row' },
         h('div', { class: 'text' },
-          h('div', { class: 'name' }, 'Прозорість фону'),
-          h('div', { class: 'hint' }, 'Скільки робочого столу видно крізь вікно')),
+          h('div', { class: 'name' }, tr('transparency.name')),
+          h('div', { class: 'hint' }, tr('transparency.hint'))),
         slider, value),
+      h('div', { class: 'row' },
+        h('div', { class: 'text' },
+          h('div', { class: 'name' }, tr('language.name')),
+          h('div', { class: 'hint' }, tr('language.hint'))),
+        langSelect),
       blurNote,
       status,
       actions));
@@ -246,6 +266,7 @@ async function openPanel() {
     lyricsToggle.disabled = false;
     discordToggle.checked = s.discord;
     discordToggle.disabled = false;
+    langSelect.value = s.language;
     slider.value = String(s.transparency);
     value.textContent = `${s.transparency}%`;
   };
@@ -260,21 +281,22 @@ async function openPanel() {
   toggle.addEventListener('change', async () => {
     const want = toggle.checked;
     toggle.disabled = true;
-    say(want ? 'Вмикаю…' : '');
+    say(want ? tr('adblock.enabling') : '');
     const res = await ipcRenderer.invoke('settings:set', { adblock: want });
     if (!panel) return;
     if (res.error) {
       toggle.checked = !want;
       say(res.error, true);
     } else {
-      say(want ? 'Реклама блокується. Щоб прибрати її і з цієї сторінки, оновіть її.'
-               : 'Блокування вимкнено. Повністю — після оновлення сторінки.');
+      say(tr(want ? 'adblock.on' : 'adblock.off'));
       actions.hidden = false;
     }
     toggle.disabled = false;
   });
 
   discordToggle.addEventListener('change', () => ipcRenderer.invoke('settings:set', { discord: discordToggle.checked }));
+  // A new language reloads the page (the main process sees to it).
+  langSelect.addEventListener('change', () => ipcRenderer.invoke('settings:set', { language: langSelect.value }));
 
   lyricsToggle.addEventListener('change', async () => {
     await ipcRenderer.invoke('settings:set', { syncedLyrics: lyricsToggle.checked });
@@ -310,7 +332,7 @@ function resetLyrics() {
 function renderLyrics(data) {
   const el = h('ytmusium-lyrics', {});
   if (data.instrumental) {
-    el.append(h('div', { class: 'ytmusium-line active' }, 'Інструментальна композиція'));
+    el.append(h('div', { class: 'ytmusium-line active' }, tr('lyrics.instrumental')));
   } else {
     lyr.lines = data.lines.map(line => {
       const div = h('div', { class: 'ytmusium-line', onclick: () => ipcRenderer.send('player:seek', line.t) }, line.text || '♪');
@@ -318,7 +340,7 @@ function renderLyrics(data) {
       return { t: line.t, div };
     });
   }
-  el.append(h('div', { class: 'ytmusium-lyrics-source' }, `Синхронізований текст: ${data.source}`));
+  el.append(h('div', { class: 'ytmusium-lyrics-source' }, tr('lyrics.source', { source: data.source })));
   // Scrolling by hand pauses following the song for a few seconds.
   for (const ev of ['wheel', 'touchmove']) el.addEventListener(ev, () => { lyr.userUntil = Date.now() + 4000; }, { passive: true });
   return el;
@@ -393,10 +415,9 @@ ipcRenderer.on('signin:state', (_e, { state, message }) => {
   const root = host.attachShadow({ mode: 'closed' });
   const close = () => { host.remove(); if (signinCard === host) signinCard = null; };
   const [title, text, button] = state === 'waiting'
-    ? ['Вхід через Firefox',
-       'Google не пускає в акаунт із вбудованих вікон, тож вхід відкрито у Firefox. Увійдіть там: після входу він закриється сам, а тут ви будете вже в акаунті.',
-       h('button', { onclick: () => ipcRenderer.send('signin:cancel') }, 'Скасувати')]
-    : ['Не вдалося увійти', message, h('button', { onclick: close }, 'Закрити')];
+    ? [tr('signin.title'), tr('signin.text'),
+       h('button', { onclick: () => ipcRenderer.send('signin:cancel') }, tr('signin.cancel'))]
+    : [tr('signin.failedTitle'), message, h('button', { onclick: close }, tr('close'))];
   root.append(h('style', {}, signinCSS),
     h('div', { class: 'card', role: 'status' }, h('div', { class: 'title' }, title), h('div', { class: 'text' }, text), h('div', { class: 'actions' }, button)));
   document.documentElement.append(host);
@@ -406,6 +427,7 @@ ipcRenderer.on('signin:state', (_e, { state, message }) => {
 // ---- start ----
 
 window.addEventListener('DOMContentLoaded', async () => {
+  I18N = (await ipcRenderer.invoke('i18n:get', document.documentElement.lang)) || I18N;
   addChrome();
   applyLook(await ipcRenderer.invoke('settings:get'));
   setInterval(placeEntries, 1000);
