@@ -157,4 +157,26 @@ class Discord {
   }
 }
 
-module.exports = { Discord, APP_ID, encode, decode, socketPaths };
+// DiscordSwitch passes activities on to a client while on. It remembers the
+// latest one, so turning it on shows the current track at once; turning it
+// off clears the status.
+class DiscordSwitch {
+  constructor(client, on = true) {
+    this.client = client;
+    this.on = on;
+    this.last = null;
+  }
+
+  set(activity) {
+    this.last = activity;
+    if (this.on) this.client.set(activity);
+  }
+
+  enable(on) {
+    if (on === this.on) return;
+    this.on = on;
+    this.client.set(on ? this.last : null);
+  }
+}
+
+module.exports = { Discord, DiscordSwitch, APP_ID, encode, decode, socketPaths };

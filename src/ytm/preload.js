@@ -189,6 +189,7 @@ async function openPanel() {
 
   const toggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
   const lyricsToggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
+  const discordToggle = h('input', { type: 'checkbox', role: 'switch', disabled: true });
   const slider = h('input', { type: 'range', min: '0', max: '90', step: '5', 'aria-label': 'Прозорість фону' });
   const value = h('span', { class: 'value' });
   const status = h('div', { class: 'status' });
@@ -220,6 +221,11 @@ async function openPanel() {
           h('div', { class: 'name' }, 'Синхронізований текст пісень'),
           h('div', { class: 'hint' }, 'З LRCLIB; туди йдуть назва, виконавець і тривалість треку')),
         h('span', { class: 'switch' }, lyricsToggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
+      h('label', { class: 'row' },
+        h('div', { class: 'text' },
+          h('div', { class: 'name' }, 'Статус у Discord'),
+          h('div', { class: 'hint' }, 'Показувати в Discord, що ви слухаєте')),
+        h('span', { class: 'switch' }, discordToggle, h('span', { class: 'track' }), h('span', { class: 'knob' }))),
       h('div', { class: 'row' },
         h('div', { class: 'text' },
           h('div', { class: 'name' }, 'Прозорість фону'),
@@ -238,6 +244,8 @@ async function openPanel() {
     toggle.disabled = false;
     lyricsToggle.checked = s.syncedLyrics;
     lyricsToggle.disabled = false;
+    discordToggle.checked = s.discord;
+    discordToggle.disabled = false;
     slider.value = String(s.transparency);
     value.textContent = `${s.transparency}%`;
   };
@@ -265,6 +273,8 @@ async function openPanel() {
     }
     toggle.disabled = false;
   });
+
+  discordToggle.addEventListener('change', () => ipcRenderer.invoke('settings:set', { discord: discordToggle.checked }));
 
   lyricsToggle.addEventListener('change', async () => {
     await ipcRenderer.invoke('settings:set', { syncedLyrics: lyricsToggle.checked });

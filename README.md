@@ -65,6 +65,8 @@ and the KDE blur setup are Linux-only.
   cover, artist, a progress bar and a "Слухати в YouTube Music" button. A new
   track counts once two reports agree; ads and pauses over 5 minutes clear it.
   The client talks to Discord's local IPC socket and reconnects on its own.
+  The "Статус у Discord" setting turns it off (the status clears at once)
+  and back on (the current track shows at once).
 - **Ad blocking** (`src/adblock.js`). Ghostery's adblocker with the prebuilt
   ads-and-tracking lists (EasyList and uBlock Origin's, YouTube scriptlets
   included), cached in `adblock-engine.bin` and refreshed every 3 days.

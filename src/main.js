@@ -10,7 +10,7 @@ const { app, BaseWindow, WebContentsView, ipcMain, session, shell } = require('e
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { Discord } = require('./discord');
+const { Discord, DiscordSwitch } = require('./discord');
 const { Presence, activity, describe } = require('./presence');
 const { Settings } = require('./settings');
 const { Adblock } = require('./adblock');
@@ -188,7 +188,7 @@ function signIn() {
     .finally(() => { signingIn = null; });
 }
 
-function wireIPC(settings, adblock, lyrics) {
+function wireIPC(settings, adblock, lyrics, discord) {
   ipcMain.on('window:minimise', e => { if (fromView(e)) win.minimize(); });
   ipcMain.on('window:toggle-maximise', e => {
     if (!fromView(e)) return;
@@ -216,6 +216,10 @@ function wireIPC(settings, adblock, lyrics) {
     if (!fromYTMusic(e) || !patch || typeof patch !== 'object') return { error: 'недозволений запит' };
     const before = settings.get();
     const next = settings.update(patch);
+    if (next.discord !== before.discord) {
+      discord.enable(next.discord);
+      log(`discord: ${next.discord ? 'on' : 'off'}`);
+    }
     if (next.adblock !== before.adblock) {
       try {
         await adblock.set(view.webContents.session, next.adblock);
@@ -266,12 +270,14 @@ if (!app.requestSingleInstanceLock()) {
     const settings = new Settings(dir);
     const adblock = new Adblock({ dir, log, debug: TEST });
     // Tests leave the real Discord alone unless asked to show a status.
-    const discord = TEST && process.env.YTMUSIUM_DISCORD !== '1' ? { set() {}, close() {} } : new Discord({ log });
+    const client = TEST && process.env.YTMUSIUM_DISCORD !== '1' ? { set() {}, close() {} } : new Discord({ log });
+    // The status goes out only while the setting allows it.
+    const discord = new DiscordSwitch(client, settings.get().discord);
     app.on('will-quit', () => {
-      discord.close();
+      client.close();
       if (signingIn) signingIn.abort(); // closes the sign-in Firefox too
     });
-    wireIPC(settings, adblock, new Lyrics({ log }));
+    wireIPC(settings, adblock, new Lyrics({ log }), discord);
     createWindow(settings, adblock);
     followPlayer(discord);
     log('started');

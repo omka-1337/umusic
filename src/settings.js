@@ -11,12 +11,15 @@ const DEFAULTS = Object.freeze({
   transparency: 30,
   // Time-synced lyrics from LRCLIB in the Lyrics tab.
   syncedLyrics: true,
+  // "Listening to" status in Discord.
+  discord: true,
 });
 
 function clean(s) {
   const out = { ...DEFAULTS };
   if (s && typeof s.adblock === 'boolean') out.adblock = s.adblock;
   if (s && typeof s.syncedLyrics === 'boolean') out.syncedLyrics = s.syncedLyrics;
+  if (s && typeof s.discord === 'boolean') out.discord = s.discord;
   if (s && Number.isFinite(s.transparency)) out.transparency = Math.min(90, Math.max(0, Math.round(s.transparency)));
   return out;
 }

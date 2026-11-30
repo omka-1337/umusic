@@ -25,3 +25,18 @@ test('named pipes on Windows', () => {
   assert.strictEqual(p[0], '\\\\?\\pipe\\discord-ipc-0');
   assert.strictEqual(p.length, 10);
 });
+
+test('DiscordSwitch: off clears the status, on brings back the current one', () => {
+  const { DiscordSwitch } = require('../src/discord');
+  const sent = [];
+  const sw = new DiscordSwitch({ set: a => sent.push(a) }, true);
+  sw.set({ details: 'A' });
+  sw.enable(false);
+  sw.set({ details: 'B' }); // remembered, not sent
+  sw.enable(false);         // no change, nothing sent
+  sw.enable(true);
+  assert.deepStrictEqual(sent, [{ details: 'A' }, null, { details: 'B' }]);
+  const off = [];
+  new DiscordSwitch({ set: a => off.push(a) }, false).set({ details: 'C' });
+  assert.deepStrictEqual(off, [], 'starts off: nothing goes out');
+});
