@@ -64,6 +64,10 @@ ytmusic-nav-bar :is(a, button, input, ytmusic-search-box, yt-icon-button,
   tp-yt-paper-icon-button, ytmusic-settings-button, yt-img-shadow, #right-content > *) {
   -webkit-app-region: no-drag;
 }
+/* Open, YouTube Music draws a frame round the whole search box as well as
+   the box's own: a second, square-cornered one. Transparent, so nothing moves. */
+ytmusic-search-box[opened] { border-color: transparent !important; }
+
 /* Room for the window controls (138px from the window's edge). */
 ytmusic-nav-bar #right-content { padding-right: 150px !important; }
 
