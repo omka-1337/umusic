@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "install-desktop": "node scripts/install.js",
     "uninstall-desktop": "node scripts/install.js --uninstall",
     "dist:win": "node scripts/fetch-firefox.js && electron-builder --win nsis --x64 --publish never",
