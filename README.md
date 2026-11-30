@@ -18,26 +18,44 @@ npm start                               # or run it from the terminal
 log) lives in `~/.config/umusic` (`%APPDATA%\umusic` on Windows); the first
 start moves it over from the old `ytmusium` folder.
 
-## Windows build
+## Builds
 
 ```sh
+npm run dist:linux   # dist/UMusic-<version>-x86_64.AppImage
 WINEPREFIX=~/.cache/umusic-wine WINEDLLOVERRIDES="mscoree,mshtml=" npm run dist:win
 ```
 
-first fetches Firefox ESR for Windows into `vendor/firefox-win` (checked
-against Mozilla's SHA512SUMS, unpacked with 7-Zip, updates and telemetry off
-through `policies.json`; `npm run fetch-firefox -- --force` refreshes it), then
-gives `dist/UMusic-Setup-<version>.exe`: a one-click NSIS installer into the
-user's profile (no admin rights), with a "UMusic (YouTube Music)" shortcut
-and an uninstaller. electron-builder runs `rcedit` under Wine to put the icon
-in the `.exe`; the prefix above keeps that away from `~/.wine`. The build is
-not code-signed, so SmartScreen warns on first start ("More info" → "Run
-anyway"). Data lives in `%APPDATA%\umusic`.
+**AppImage.** Runs as is (`chmod +x`, then start it). Its desktop entry has
+the window class `umusic`, so taskbars match the window once it is
+integrated (AppImageLauncher, Gear Lever). Chromium's sandbox stays on: the
+AppImage's launcher adds `--no-sandbox` only where unprivileged user
+namespaces are missing (Ubuntu 24.04 and later). Sign-in needs a Firefox-family
+browser installed on the system.
+
+**Windows installer.** `dist:win` first fetches Firefox ESR for Windows into
+`vendor/firefox-win` (checked against Mozilla's SHA512SUMS, unpacked with
+7-Zip, updates and telemetry off through `policies.json`; `npm run
+fetch-firefox -- --force` refreshes it), then gives
+`dist/UMusic-Setup-<version>.exe`: a one-click NSIS installer into the user's
+profile (no admin rights). On Linux electron-builder runs `rcedit` under Wine
+to put the icon in the `.exe`; the prefix above keeps that away from
+`~/.wine`. The build is not code-signed, so SmartScreen warns on first start
+("More info" → "Run anyway"). The installer id stays `io.github.ytmusium`
+(the app's old name), so new versions install over old ones.
 
 On Windows, Discord is reached through its named pipes and Windows 11 22H2+
 draws the blur itself (`backgroundMaterial: 'acrylic'`); older Windows gets
-the translucent window without blur. The Linux menu entry, the login import
-and the KDE blur setup are Linux-only.
+the translucent window without blur.
+
+**GitHub.** The Build workflow (`.github/workflows/build.yml`) tests, then
+builds the AppImage on Ubuntu and the installer on Windows. Run it by hand
+(Actions → Build → Run workflow) to get both as artifacts; push a tag
+`v<version>` matching package.json to also publish them as a release:
+
+```sh
+npm version 0.3.0 --no-git-tag-version   # then commit
+git tag v0.3.0 && git push origin main v0.3.0
+```
 
 ## How it works
 

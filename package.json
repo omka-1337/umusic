@@ -3,14 +3,16 @@
   "version": "0.2.2",
   "description": "YouTube Music as a standalone app: translucent window, Discord Rich Presence, ad blocking",
   "main": "src/main.js",
+  "desktopName": "umusic.desktop",
   "private": true,
   "scripts": {
     "start": "electron .",
     "test": "node --test test/",
     "install-desktop": "node scripts/install.js",
     "uninstall-desktop": "node scripts/install.js --uninstall",
-    "dist:win": "node scripts/fetch-firefox.js && electron-builder --win nsis --x64",
-    "fetch-firefox": "node scripts/fetch-firefox.js"
+    "dist:win": "node scripts/fetch-firefox.js && electron-builder --win nsis --x64 --publish never",
+    "fetch-firefox": "node scripts/fetch-firefox.js",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^45.5.0",
@@ -32,6 +34,29 @@
       "assets/**",
       "package.json"
     ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/youtube-music.png",
+      "category": "AudioVideo",
+      "executableName": "umusic",
+      "synopsis": "YouTube Music with Discord status, ad blocking and synced lyrics",
+      "artifactName": "UMusic-${version}-x86_64.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "UMusic",
+          "Keywords": "YouTube;Music;Player;"
+        }
+      },
+      "description": "YouTube Music with Discord status, ad blocking and synced lyrics",
+      "executableArgs": []
+    },
     "win": {
       "target": [
         {

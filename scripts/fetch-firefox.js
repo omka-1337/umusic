@@ -39,7 +39,10 @@ function version(dir) {
 }
 
 function sevenZip() {
-  for (const cmd of ['7z', '7za', '7zz']) {
+  const where = ['7z', '7za', '7zz'];
+  // Windows (the CI runner included) has it installed, maybe not on PATH.
+  if (process.platform === 'win32') where.push(path.join(process.env.ProgramFiles || 'C:\\Program Files', '7-Zip', '7z.exe'));
+  for (const cmd of where) {
     try { execFileSync(cmd, ['i'], { stdio: 'ignore' }); return cmd; } catch (_) {}
   }
   throw new Error('7-Zip (7z) is needed to unpack the Firefox installer');
