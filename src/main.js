@@ -10,6 +10,11 @@ const { app, BaseWindow, WebContentsView, ipcMain, session, shell } = require('e
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Velopack's install and update hooks come first: on one, it does its work
+// and exits before anything else here runs.
+const updater = require('./updater');
+updater.hooks();
+
 const { Discord, DiscordSwitch } = require('./discord');
 const { Presence, activity, describe } = require('./presence');
 const { Settings } = require('./settings');
@@ -370,9 +375,21 @@ if (!app.requestSingleInstanceLock()) {
   // shows the running one.
   app.on('second-instance', showWindow);
   app.on('before-quit', () => { quitting = true; });
-  app.whenReady().then(() => {
+  // The update window closes before the main one opens: that must not quit
+  // the app (Electron's default once no window is left). Quitting is the
+  // tray's Quit.
+  app.on('window-all-closed', () => {});
+  app.whenReady().then(async () => {
     const dir = app.getPath('userData');
     settings = new Settings(dir);
+    // Updates before anything else opens (installed builds only). The page's
+    // language is not known yet: the setting's, else the system's.
+    const um = TEST ? null : updater.manager(log);
+    if (um) {
+      const lang = settings.get().language !== 'auto' ? settings.get().language : i18n.pick(app.getLocale());
+      const result = await updater.run({ um, log, icon: ICON, tr: (key, vars) => i18n.t(lang, key, vars) });
+      if (result === 'restarting') { quitting = true; app.quit(); return; }
+    }
     const adblock = new Adblock({ dir, log, debug: TEST });
     // Tests leave the real Discord alone unless asked to show a status.
     const client = TEST && process.env.UMUSIC_DISCORD !== '1' ? { set() {}, close() {} } : new Discord({ log });

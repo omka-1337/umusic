@@ -10,15 +10,16 @@
     "test": "node --test \"test/*.test.js\"",
     "install-desktop": "node scripts/install.js",
     "uninstall-desktop": "node scripts/install.js --uninstall",
-    "dist:win": "electron-builder --win nsis --x64 --publish never",
-    "dist:linux": "electron-builder --linux AppImage --x64 --publish never"
+    "pack:win": "node scripts/pack.js win",
+    "pack:linux": "node scripts/pack.js linux"
   },
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "@ghostery/adblocker-electron": "^2.20.3"
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "velopack": "^1.3.39-g8d2844f"
   },
   "author": "UMusic",
   "build": {
@@ -36,43 +37,28 @@
     "linux": {
       "target": [
         {
-          "target": "AppImage",
+          "target": "dir",
           "arch": [
             "x64"
           ]
         }
       ],
       "icon": "assets/youtube-music.png",
-      "category": "AudioVideo",
-      "executableName": "umusic",
-      "synopsis": "YouTube Music with Discord status, ad blocking and synced lyrics",
-      "artifactName": "UMusic-${version}-x86_64.${ext}",
-      "desktop": {
-        "entry": {
-          "Name": "UMusic",
-          "Keywords": "YouTube;Music;Player;"
-        }
-      },
-      "description": "YouTube Music with Discord status, ad blocking and synced lyrics",
-      "executableArgs": []
+      "executableName": "umusic"
     },
     "win": {
       "target": [
         {
-          "target": "nsis",
+          "target": "dir",
           "arch": [
             "x64"
           ]
         }
       ],
-      "icon": "assets/youtube-music.png"
+      "icon": "assets/umusic.ico"
     },
-    "nsis": {
-      "oneClick": true,
-      "perMachine": false,
-      "shortcutName": "UMusic (YouTube Music)",
-      "artifactName": "UMusic-Setup-${version}.${ext}",
-      "deleteAppDataOnUninstall": false
-    }
+    "asarUnpack": [
+      "node_modules/velopack/lib/native/**"
+    ]
   }
 }

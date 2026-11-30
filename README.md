@@ -20,37 +20,55 @@ start moves it over from the old `ytmusium` folder.
 
 ## Builds
 
+Releases are packed with [Velopack](https://velopack.io) (as osu! does): a
+Windows installer and a Linux AppImage that update themselves from this
+repository's GitHub releases.
+
 ```sh
-npm run dist:linux   # dist/UMusic-<version>-x86_64.AppImage
-WINEPREFIX=~/.cache/umusic-wine WINEDLLOVERRIDES="mscoree,mshtml=" npm run dist:win
+npm run pack:linux   # releases/linux: umusic.AppImage, packages, releases.linux.json
+npm run pack:win     # releases/win: UMusic-win-Setup.exe, … (on Windows)
 ```
 
-**AppImage.** Runs as is (`chmod +x`, then start it). Its desktop entry has
-the window class `umusic`, so taskbars match the window once it is
-integrated (AppImageLauncher, Gear Lever). Chromium's sandbox stays on: the
-AppImage's launcher adds `--no-sandbox` only where unprivileged user
-namespaces are missing (Ubuntu 24.04 and later). Sign-in uses an installed
-Firefox-family browser, or fetches Firefox for the moment (see below).
+`scripts/pack.js` builds the app folder with electron-builder
+(`dist/<os>-unpacked`), then packs it with Velopack's `vpk`
+(`dotnet tool install -g vpk --version <the velopack version in
+package.json>`; the two must match). With `GITHUB_TOKEN` set it first fetches
+the previous release, so the release also carries a delta package: an update
+downloads only what changed.
 
-**Windows installer.** `dist:win` gives `dist/UMusic-Setup-<version>.exe`: a
-one-click NSIS installer into the user's profile (no admin rights). On Linux electron-builder runs `rcedit` under Wine
-to put the icon in the `.exe`; the prefix above keeps that away from
-`~/.wine`. The build is not code-signed, so SmartScreen warns on first start
-("More info" → "Run anyway"). The installer id stays `io.github.ytmusium`
-(the app's old name), so new versions install over old ones.
+**Updates.** On start, an installed copy shows a small "Checking for
+updates…" window (`src/updater.js`); with an update it shows the download,
+applies it and restarts into the new version; offline, after 8 s without an
+answer or on any error it just starts. `npm start` and test runs skip it.
 
-On Windows, Discord is reached through its named pipes and Windows 11 22H2+
-draws the blur itself (`backgroundMaterial: 'acrylic'`); older Windows gets
-the translucent window without blur.
+**Windows.** `UMusic-win-Setup.exe` installs into
+`%LocalAppData%\UMusic` with no admin rights and no questions. The build is not
+code-signed, so SmartScreen warns on first start ("More info" → "Run
+anyway"). Copies installed by the old NSIS installer (0.3.0 and before) do
+not update: uninstall that one once (Settings → Apps → UMusic), then install
+from `UMusic-win-Setup.exe`; settings and the sign-in stay, they live in
+`%APPDATA%\umusic`. Discord is reached through its named pipes, and Windows 11
+22H2+ draws the blur itself (`backgroundMaterial: 'acrylic'`); older Windows
+gets the translucent window without blur.
+
+**AppImage.** Runs as is (`chmod +x`, then start it) and updates itself in
+place. Its desktop entry has the window class `umusic`, so taskbars match the
+window once it is integrated (AppImageLauncher, Gear Lever). Chromium's
+sandbox needs unprivileged user namespaces, which most distributions have
+(Ubuntu 24.04 and later restrict them through AppArmor).
+
+Sign-in uses an installed Firefox-family browser, or fetches Firefox for the
+moment (see below).
 
 **GitHub.** The Build workflow (`.github/workflows/build.yml`) tests, then
-builds the AppImage on Ubuntu and the installer on Windows. Run it by hand
-(Actions → Build → Run workflow) to get both as artifacts; push a tag
-`v<version>` matching package.json to also publish them as a release:
+packs on Ubuntu and on Windows. Run it by hand (Actions → Build → Run
+workflow) to get both as artifacts; push a tag `v<version>` matching
+package.json to also publish them as a release, which installed copies then
+update to:
 
 ```sh
-npm version 0.3.0 --no-git-tag-version   # then commit
-git tag v0.3.0 && git push origin main v0.3.0
+npm version 0.4.0 --no-git-tag-version   # then commit
+git tag v0.4.0 && git push origin main v0.4.0
 ```
 
 ## How it works
