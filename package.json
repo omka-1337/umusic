@@ -10,8 +10,7 @@
     "test": "node --test \"test/*.test.js\"",
     "install-desktop": "node scripts/install.js",
     "uninstall-desktop": "node scripts/install.js --uninstall",
-    "dist:win": "node scripts/fetch-firefox.js && electron-builder --win nsis --x64 --publish never",
-    "fetch-firefox": "node scripts/fetch-firefox.js",
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
     "dist:linux": "electron-builder --linux AppImage --x64 --publish never"
   },
   "devDependencies": {
@@ -66,13 +65,7 @@
           ]
         }
       ],
-      "icon": "assets/youtube-music.png",
-      "extraResources": [
-        {
-          "from": "vendor/firefox-win",
-          "to": "firefox"
-        }
-      ]
+      "icon": "assets/youtube-music.png"
     },
     "nsis": {
       "oneClick": true,

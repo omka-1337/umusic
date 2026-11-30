@@ -18,6 +18,7 @@ const { blurHint } = require('./desktop');
 const { Lyrics } = require('./lyrics');
 const { AppTray } = require('./tray');
 const firefoxLogin = require('./firefoxlogin');
+const { fetchFirefox, sweep: sweepFirefox } = require('./firefoxfetch');
 const i18n = require('./i18n');
 const language = require('./language');
 
@@ -231,32 +232,43 @@ function fromYTMusic(e) { return fromView(e) && isYTMusic(e.senderFrame ? e.send
 let signingIn = null;
 let passiveAt = 0; // when the passive sign-in after Firefox started
 function tellSignIn(state, message = '') { if (view) view.webContents.send('signin:state', { state, message }); }
-function signIn() {
+async function signIn() {
   if (signingIn) return;
   const tell = tellSignIn;
-  const firefox = firefoxLogin.findFirefox();
-  if (!firefox) {
-    tell('error', tr(process.platform === 'win32' ? 'signin.noFirefoxWin' : 'signin.noFirefoxLinux'));
-    return;
-  }
   const abort = new AbortController();
   signingIn = abort;
-  tell('waiting');
-  firefoxLogin.login({ firefox, dir: app.getPath('userData'), session: view.webContents.session, log, signal: abort.signal })
-    .then(res => {
-      if (!res.signedIn) return tell('cancelled');
-      tell('done');
-      // With only the Google session, a passive sign-in lets YouTube set its
-      // own (loadURL raises no will-navigate, so it is not taken for a new
-      // sign-in; a redirect back to the form is caught in toFirefox).
-      if (res.youtube) return view.webContents.loadURL(HOME);
-      passiveAt = Date.now();
-      view.webContents.loadURL(firefoxLogin.PASSIVE_URL);
-    }, err => {
-      log(`signin: ${err.message}`);
-      tell('error', tr('signin.failed', { error: err.message }));
-    })
-    .finally(() => { signingIn = null; });
+  let firefox = firefoxLogin.findFirefox();
+  let cleanup = null;
+  try {
+    if (!firefox) {
+      // No Firefox-family browser here: fetch one for this sign-in only.
+      tell('preparing', tr('signin.downloading', { percent: 0 }));
+      ({ firefox, cleanup } = await fetchFirefox({
+        signal: abort.signal,
+        progress: (step, percent) => tell('preparing', step === 'download' ? tr('signin.downloading', { percent }) : tr('signin.unpacking')),
+      }));
+      log('signin: fetched a temporary Firefox');
+    }
+    if (abort.signal.aborted) return tell('cancelled');
+    tell('waiting');
+    const res = await firefoxLogin.login({ firefox, dir: app.getPath('userData'), session: view.webContents.session, log, signal: abort.signal });
+    if (!res.signedIn) return tell('cancelled');
+    tell('done');
+    // With only the Google session, a passive sign-in lets YouTube set its
+    // own (loadURL raises no will-navigate, so it is not taken for a new
+    // sign-in; a redirect back to the form is caught in toFirefox).
+    if (res.youtube) return view.webContents.loadURL(HOME);
+    passiveAt = Date.now();
+    view.webContents.loadURL(firefoxLogin.PASSIVE_URL);
+  } catch (err) {
+    if (abort.signal.aborted) return tell('cancelled');
+    log(`signin: ${err.message}`);
+    tell('error', tr('signin.failed', { error: err.message }));
+  } finally {
+    signingIn = null;
+    // The temporary Firefox goes as soon as it has done its job.
+    if (cleanup) cleanup().then(() => log('signin: temporary Firefox removed'));
+  }
 }
 
 function wireIPC(adblock, lyrics, discord) {
@@ -372,6 +384,7 @@ if (!app.requestSingleInstanceLock()) {
       if (tray) tray.destroy();
     });
     wireIPC(adblock, new Lyrics({ log }), discord);
+    sweepFirefox(); // temporary Firefoxes left by a sign-in the app quit during
     createWindow(adblock);
     // No tray in tests unless asked: they would put icons in the user's tray.
     if (!TEST || process.env.UMUSIC_TRAY === '1') {

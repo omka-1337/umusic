@@ -48,13 +48,12 @@ function isSignInURL(url) {
     /^\/(ServiceLogin|signin|v3\/signin|AccountChooser|InteractiveLogin|AddSession)/i.test(u.pathname);
 }
 
-// findFirefox returns a Firefox-family browser to sign in with, or null: the
-// one bundled with the Windows build first, then an installed one.
-function findFirefox({ env = process.env, platform = process.platform, resourcesPath = process.resourcesPath } = {}) {
+// findFirefox returns an installed Firefox-family browser to sign in with,
+// or null (then firefoxfetch.js fetches one for the sign-in).
+function findFirefox({ env = process.env, platform = process.platform } = {}) {
   if (env.UMUSIC_FIREFOX) return env.UMUSIC_FIREFOX;
   const candidates = [];
   if (platform === 'win32') {
-    if (resourcesPath) candidates.push(path.join(resourcesPath, 'firefox', 'firefox.exe'));
     for (const base of [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs')]) {
       if (base) candidates.push(path.join(base, 'Mozilla Firefox', 'firefox.exe'));
     }

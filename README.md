@@ -29,15 +29,11 @@ WINEPREFIX=~/.cache/umusic-wine WINEDLLOVERRIDES="mscoree,mshtml=" npm run dist:
 the window class `umusic`, so taskbars match the window once it is
 integrated (AppImageLauncher, Gear Lever). Chromium's sandbox stays on: the
 AppImage's launcher adds `--no-sandbox` only where unprivileged user
-namespaces are missing (Ubuntu 24.04 and later). Sign-in needs a Firefox-family
-browser installed on the system.
+namespaces are missing (Ubuntu 24.04 and later). Sign-in uses an installed
+Firefox-family browser, or fetches Firefox for the moment (see below).
 
-**Windows installer.** `dist:win` first fetches Firefox ESR for Windows into
-`vendor/firefox-win` (checked against Mozilla's SHA512SUMS, unpacked with
-7-Zip, updates and telemetry off through `policies.json`; `npm run
-fetch-firefox -- --force` refreshes it), then gives
-`dist/UMusic-Setup-<version>.exe`: a one-click NSIS installer into the user's
-profile (no admin rights). On Linux electron-builder runs `rcedit` under Wine
+**Windows installer.** `dist:win` gives `dist/UMusic-Setup-<version>.exe`: a
+one-click NSIS installer into the user's profile (no admin rights). On Linux electron-builder runs `rcedit` under Wine
 to put the icon in the `.exe`; the prefix above keeps that away from
 `~/.wine`. The build is not code-signed, so SmartScreen warns on first start
 ("More info" → "Run anyway"). The installer id stays `io.github.ytmusium`
@@ -130,9 +126,13 @@ git tag v0.3.0 && git push origin main v0.3.0
   the window says so and can cancel. Once YouTube's sign-in cookie shows up in
   that profile, the app closes Firefox, copies the YouTube and Google cookies
   (Firefox keeps them unencrypted and not tied to the browser) into its
-  session, deletes the profile and reloads. The Windows build carries its own
-  Firefox ESR; on Linux any installed Firefox, LibreWolf, Zen, Waterfox or
-  Floorp does (`UMUSIC_FIREFOX` picks one).
+  session, deletes the profile and reloads. It uses an installed Firefox, LibreWolf,
+  Zen, Waterfox or Floorp (`UMUSIC_FIREFOX` picks one); with none, it fetches
+  Firefox ESR from Mozilla into a temporary folder (`src/firefoxfetch.js`:
+  checked against Mozilla's SHA512SUMS, unpacked by the installer's own
+  `/ExtractDir` on Windows and by tar on Linux, updates and telemetry off
+  through `policies.json`), shows the download in the card, and deletes it
+  when the sign-in is over.
 - **Links** outside YouTube and Google sign-in open in the default browser.
 
 ## Blur behind the window

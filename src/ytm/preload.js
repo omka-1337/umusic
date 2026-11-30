@@ -486,19 +486,27 @@ const signinCSS = `
 let signinCard = null;
 
 ipcRenderer.on('signin:state', (_e, { state, message }) => {
-  if (signinCard) { signinCard.remove(); signinCard = null; }
-  if (state !== 'waiting' && state !== 'error') return; // done reloads the page
+  // Fetching Firefox reports its progress often: update the text in place.
+  if (state === 'preparing' && signinCard && signinCard.state === 'preparing') {
+    signinCard.text.textContent = message;
+    return;
+  }
+  if (signinCard) { signinCard.host.remove(); signinCard = null; }
+  if (!['preparing', 'waiting', 'error'].includes(state)) return; // done reloads the page
   const host = document.createElement('umusic-signin');
   const root = host.attachShadow({ mode: 'closed' });
-  const close = () => { host.remove(); if (signinCard === host) signinCard = null; };
-  const [title, text, button] = state === 'waiting'
-    ? [tr('signin.title'), tr('signin.text'),
-       h('button', { onclick: () => ipcRenderer.send('signin:cancel') }, tr('signin.cancel'))]
-    : [tr('signin.failedTitle'), message, h('button', { onclick: close }, tr('close'))];
+  const close = () => { host.remove(); if (signinCard && signinCard.host === host) signinCard = null; };
+  const cancel = h('button', { onclick: () => ipcRenderer.send('signin:cancel') }, tr('signin.cancel'));
+  const [title, body, button] = {
+    preparing: [tr('signin.title'), message, cancel],
+    waiting: [tr('signin.title'), tr('signin.text'), cancel],
+    error: [tr('signin.failedTitle'), message, h('button', { onclick: close }, tr('close'))],
+  }[state];
+  const text = h('div', { class: 'text' }, body);
   root.append(h('style', {}, signinCSS),
-    h('div', { class: 'card', role: 'status' }, h('div', { class: 'title' }, title), h('div', { class: 'text' }, text), h('div', { class: 'actions' }, button)));
+    h('div', { class: 'card', role: 'status' }, h('div', { class: 'title' }, title), text, h('div', { class: 'actions' }, button)));
   document.documentElement.append(host);
-  signinCard = host;
+  signinCard = { host, state, text };
 });
 
 // ---- shelf edge fades ----
