@@ -16,6 +16,7 @@ const { Settings } = require('./settings');
 const { Adblock } = require('./adblock');
 const { blurHint } = require('./desktop');
 const { Lyrics } = require('./lyrics');
+const { AppTray } = require('./tray');
 const firefoxLogin = require('./firefoxlogin');
 const i18n = require('./i18n');
 const language = require('./language');
@@ -66,6 +67,10 @@ function isYTMusic(url) {
 
 let win = null;
 let view = null;
+let tray = null;
+// Closing the window only hides it; true once the app really quits (the
+// tray's Quit, logging out), when it may close.
+let quitting = false;
 let settings = null; // set when the app is ready
 // The language YouTube Music shows, as its page reports it.
 let pageLang = '';
@@ -172,7 +177,37 @@ function createWindow(adblock) {
   });
   // YouTube Music's language follows the setting before the page loads.
   language.sync(settings, ses).catch(err => log(`language: ${err.message}`)).finally(() => wc.loadURL(HOME));
+  // Closing hides the window to the tray; the music plays on.
+  win.on('close', e => {
+    if (quitting) return;
+    e.preventDefault();
+    win.hide();
+  });
+  for (const ev of ['show', 'hide']) win.on(ev, () => { if (tray) tray.update({ visible: win.isVisible() }); });
   win.on('closed', () => { win = null; view = null; app.quit(); });
+}
+
+// showWindow brings the window back from the tray (or from minimised).
+function showWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+function toggleWindow() {
+  if (win && win.isVisible() && !win.isMinimized()) win.hide();
+  else showWindow();
+}
+
+// player runs a command on YouTube Music's player (from the tray).
+const PLAYER = {
+  playPause: 'p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo()',
+  next: 'p.nextVideo()',
+  previous: 'p.previousVideo()',
+};
+function player(cmd) {
+  if (!view) return;
+  view.webContents.executeJavaScript(`(p => { if (p) { ${PLAYER[cmd]}; } })(document.getElementById('movie_player'))`).catch(() => {});
 }
 
 // Window controls and settings come only from the YouTube Music view; the
@@ -296,19 +331,21 @@ function followPlayer(discord) {
     let res;
     try { res = await view.webContents.executeJavaScript(PAGE_JS, true); } catch (_) { return; }
     if (res && res.meta && res.meta.sure) current = res.meta;
-    if (res && !res.skip) apply(res.track || null);
+    if (res && !res.skip) {
+      apply(res.track || null);
+      const t = res.track;
+      if (tray) tray.update({ track: t ? { title: t.title, artist: t.artist } : null, playing: Boolean(t && t.playing) });
+    }
   }, 1000);
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-  });
+  // Starting the app again (say from the menu while it sits in the tray)
+  // shows the running one.
+  app.on('second-instance', showWindow);
+  app.on('before-quit', () => { quitting = true; });
   app.whenReady().then(() => {
     const dir = app.getPath('userData');
     settings = new Settings(dir);
@@ -320,9 +357,24 @@ if (!app.requestSingleInstanceLock()) {
     app.on('will-quit', () => {
       client.close();
       if (signingIn) signingIn.abort(); // closes the sign-in Firefox too
+      if (tray) tray.destroy();
     });
     wireIPC(adblock, new Lyrics({ log }), discord);
     createWindow(adblock);
+    // No tray in tests unless asked: they would put icons in the user's tray.
+    if (!TEST || process.env.YTMUSIUM_TRAY === '1') {
+      tray = new AppTray({
+        icon: ICON,
+        tr,
+        act: {
+          toggle: toggleWindow,
+          playPause: () => player('playPause'),
+          next: () => player('next'),
+          previous: () => player('previous'),
+          quit: () => app.quit(),
+        },
+      });
+    }
     followPlayer(discord);
     log('started');
   });

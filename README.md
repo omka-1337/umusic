@@ -49,6 +49,12 @@ and the KDE blur setup are Linux-only.
   (`setBorderRadius`), so the page itself is never clipped. The page's nav bar
   is the title bar (`-webkit-app-region: drag`); the window controls sit in
   it. Maximised or full screen, the corners go square.
+- **Tray** (`src/tray.js`). Closing the window (its button, Alt+F4, the
+  taskbar) only hides it: the music plays on and Discord keeps the status.
+  The tray icon shows or hides the window on a click; its menu names the
+  track and has play/pause, next, previous, show/hide and Quit, the only way
+  to close the app for good. Starting the app again shows the running one.
+  Tests get no tray unless `YTMUSIUM_TRAY=1`.
 - **Look** (`src/ytm/style.css`). The page draws a dark tint over the desktop
   and its panels turn see-through; the tint's opacity comes from the
   transparency setting. "Transparent background" off makes the window solid
