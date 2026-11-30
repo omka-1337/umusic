@@ -127,6 +127,10 @@ html[umusic-noblur] #player-bar-background {
 html[umusic-settings-open] ytmusic-app-layout > #content { visibility: hidden !important; }
 html[umusic-settings-open] ytmusic-guide-entry-renderer[active] tp-yt-paper-item { background: transparent !important; }
 
+/* The top search result's buttons sit in a row that clips what does not fit
+   (Save, in a narrow window): they go onto a second line instead. */
+ytmusic-card-shelf-renderer #actions { flex-wrap: wrap !important; row-gap: 8px !important; }
+
 /* A mood chip has 40px of empty padding above it that YouTube Music still
    takes as a click on it: only the chip itself is clickable. */
 ytmusic-chip-cloud-chip-renderer { pointer-events: none; }
