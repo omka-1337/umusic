@@ -20,11 +20,12 @@ const REPO = 'https://github.com/omka-1337/umusic';
 // packId names the install (%LocalAppData%\UMusic) and, on Linux, the
 // desktop entry and its StartupWMClass, which must be the window's class
 // (umusic). The Windows shortcuts carry the app's AppUserModelID, so the
-// taskbar groups the window with them.
+// taskbar groups the window with them. Windows gets the installer only, no
+// portable zip.
 const TARGETS = {
   win: {
     platform: builder.Platform.WINDOWS, dir: 'dist/win-unpacked', id: 'UMusic', exe: 'UMusic.exe', icon: 'assets/umusic.ico',
-    extra: ['--aumid', 'io.github.ytmusium'],
+    extra: ['--aumid', 'io.github.ytmusium', '--noPortable'],
   },
   linux: {
     platform: builder.Platform.LINUX, dir: 'dist/linux-unpacked', id: 'umusic', exe: 'umusic', icon: 'assets/youtube-music.png',
