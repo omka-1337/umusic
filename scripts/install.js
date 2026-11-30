@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Adds "YouTube Music" to the menu, running Electron from this
+// Adds "UMusic" to the menu, running Electron from this
 // project folder; `node scripts/install.js --uninstall` removes it again.
 'use strict';
 
@@ -13,7 +13,7 @@ if (process.platform !== 'linux') {
   process.exit(1);
 }
 
-const ID = 'ytmusium-electron';
+const ID = 'umusic';
 const root = path.resolve(__dirname, '..');
 const share = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share');
 const entry = path.join(share, 'applications', `${ID}.desktop`);
@@ -47,7 +47,7 @@ fs.mkdirSync(path.dirname(entry), { recursive: true });
 fs.writeFileSync(entry, [
   '[Desktop Entry]',
   'Type=Application',
-  'Name=YouTube Music',
+  'Name=UMusic',
   'Comment=YouTube Music з Discord Rich Presence',
   `Exec=${quote(electron)} ${quote(root)}`,
   `Icon=${ID}`,

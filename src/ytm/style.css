@@ -3,12 +3,12 @@
    from the transparency setting) and its own panels go see-through. */
 
 :root {
-  --ytmusium-opacity: 0.7;
-  --ytmusium-tint: rgba(12, 12, 14, var(--ytmusium-opacity));
-  --ytmusium-panel: rgba(20, 20, 22, calc(var(--ytmusium-opacity) * 0.6));
+  --umusic-opacity: 0.7;
+  --umusic-tint: rgba(12, 12, 14, var(--umusic-opacity));
+  --umusic-panel: rgba(20, 20, 22, calc(var(--umusic-opacity) * 0.6));
 }
 
-html { background: var(--ytmusium-tint) !important; }
+html { background: var(--umusic-tint) !important; }
 
 body, ytmusic-app, ytmusic-app-layout, #layout, #content, #contents,
 ytmusic-browse-response, ytmusic-section-list-renderer,
@@ -35,7 +35,7 @@ ytmusic-browse-response #background.immersive-background { display: none !import
 ytmusic-nav-bar { background: transparent !important; }
 #nav-bar-background {
   opacity: 1 !important;
-  background: var(--ytmusium-panel) !important;
+  background: var(--umusic-panel) !important;
   backdrop-filter: blur(64px) saturate(1.5) !important;
 }
 /* backdrop-filter lays its blurred copy over the page, not in its place, so
@@ -52,11 +52,11 @@ ytmusic-app-layout::after { bottom: 0; height: 72px; display: none; }
 ytmusic-app-layout:not([player-ui-state="INACTIVE"])::after { display: block; }
 /* One translucent layer under the player bar, not two stacked. */
 #player-bar-background {
-  background: var(--ytmusium-panel) !important;
+  background: var(--umusic-panel) !important;
   backdrop-filter: blur(64px) saturate(1.5) !important;
 }
 ytmusic-player-bar { background: transparent !important; }
-ytmusic-player-page { background: var(--ytmusium-tint) !important; }
+ytmusic-player-page { background: var(--umusic-tint) !important; }
 
 /* The nav bar is the title bar: its empty parts move the window. */
 ytmusic-nav-bar { -webkit-app-region: drag; }
@@ -67,24 +67,24 @@ ytmusic-nav-bar :is(a, button, input, ytmusic-search-box, yt-icon-button,
 /* Room for the window controls (138px from the window's edge). */
 ytmusic-nav-bar #right-content { padding-right: 150px !important; }
 
-#ytmusium-controls {
+#umusic-controls {
   position: fixed; top: 14px; right: 14px; z-index: 10000;
   display: flex; gap: 8px; -webkit-app-region: no-drag;
 }
-#ytmusium-controls button {
+#umusic-controls button {
   width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: #fff; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
 }
-#ytmusium-controls button:hover { background: rgba(255, 255, 255, 0.12); }
-#ytmusium-controls button.close:hover { background: #e81123; }
+#umusic-controls button:hover { background: rgba(255, 255, 255, 0.12); }
+#umusic-controls button.close:hover { background: #e81123; }
 
 /* A hairline along the rounded edge. */
-#ytmusium-frame {
+#umusic-frame {
   position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
   border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
-html[ytmusium-maximised] #ytmusium-frame { display: none; }
+html[umusic-maximised] #umusic-frame { display: none; }
 
 /* The page's own scrollbar is hidden; the page still scrolls with the wheel
    and keys. YouTube Music styles and hides the other scrollbars itself (any
@@ -99,44 +99,44 @@ ytmusic-carousel #items, ytmusic-chip-cloud-renderer #chips { scrollbar-width: n
 
 /* Synced lyrics in the player's Lyrics tab (preload.js), in place of
    YouTube Music's plain text. */
-ytmusic-tab-renderer[ytmusium-synced] ytmusic-description-shelf-renderer,
-ytmusic-tab-renderer[ytmusium-synced] ytmusic-message-renderer { display: none !important; }
-ytmusium-lyrics { display: block; padding: 16px 8px 45vh; }
-.ytmusium-line {
+ytmusic-tab-renderer[umusic-synced] ytmusic-description-shelf-renderer,
+ytmusic-tab-renderer[umusic-synced] ytmusic-message-renderer { display: none !important; }
+umusic-lyrics { display: block; padding: 16px 8px 45vh; }
+.umusic-line {
   margin: 0 0 14px; cursor: pointer; color: rgba(255, 255, 255, 0.35);
   font: 700 24px/1.35 "YouTube Sans", Roboto, Noto, sans-serif;
   transform-origin: left center; transition: color 0.25s, transform 0.25s;
 }
-.ytmusium-line:hover { color: rgba(255, 255, 255, 0.75); }
-.ytmusium-line.past { color: rgba(255, 255, 255, 0.55); }
-.ytmusium-line.active { color: #fff; transform: scale(1.03); }
-.ytmusium-lyrics-source { margin-top: 28px; color: rgba(255, 255, 255, 0.45); font: 12px Roboto, Noto, sans-serif; }
+.umusic-line:hover { color: rgba(255, 255, 255, 0.75); }
+.umusic-line.past { color: rgba(255, 255, 255, 0.55); }
+.umusic-line.active { color: #fff; transform: scale(1.03); }
+.umusic-lyrics-source { margin-top: 28px; color: rgba(255, 255, 255, 0.45); font: 12px Roboto, Noto, sans-serif; }
 
 /* Blur off (or no transparency at all): solid bars, no backdrop-filter. */
-html[ytmusium-noblur] #nav-bar-background,
-html[ytmusium-noblur] #player-bar-background {
+html[umusic-noblur] #nav-bar-background,
+html[umusic-noblur] #player-bar-background {
   backdrop-filter: none !important;
   background: rgb(22, 22, 24) !important;
 }
 
 /* The settings page (preload.js) stands in for the page under it. */
-html[ytmusium-settings-open] ytmusic-app-layout > #content { visibility: hidden !important; }
-html[ytmusium-settings-open] ytmusic-guide-entry-renderer[active] tp-yt-paper-item { background: transparent !important; }
+html[umusic-settings-open] ytmusic-app-layout > #content { visibility: hidden !important; }
+html[umusic-settings-open] ytmusic-guide-entry-renderer[active] tp-yt-paper-item { background: transparent !important; }
 
 /* Shelves and the mood chips fade out at an edge with more behind it,
    instead of cutting covers off sharply. preload.js marks the edges
-   (ytmusium-fade-start/-end) as they scroll; the mask sits on the scrolling
+   (umusic-fade-start/-end) as they scroll; the mask sits on the scrolling
    box, so it stays put while the items move. */
 ytmusic-carousel #items, ytmusic-chip-cloud-renderer #chips {
-  --ytmusium-fade-start: 0px;
-  --ytmusium-fade-end: 0px;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--ytmusium-fade-start),
-    #000 calc(100% - var(--ytmusium-fade-end)), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--ytmusium-fade-start),
-    #000 calc(100% - var(--ytmusium-fade-end)), transparent 100%);
+  --umusic-fade-start: 0px;
+  --umusic-fade-end: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--umusic-fade-start),
+    #000 calc(100% - var(--umusic-fade-end)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--umusic-fade-start),
+    #000 calc(100% - var(--umusic-fade-end)), transparent 100%);
 }
-ytmusic-carousel #items[ytmusium-fade-start], ytmusic-chip-cloud-renderer #chips[ytmusium-fade-start] { --ytmusium-fade-start: 96px; }
-ytmusic-carousel #items[ytmusium-fade-end], ytmusic-chip-cloud-renderer #chips[ytmusium-fade-end] { --ytmusium-fade-end: 96px; }
+ytmusic-carousel #items[umusic-fade-start], ytmusic-chip-cloud-renderer #chips[umusic-fade-start] { --umusic-fade-start: 96px; }
+ytmusic-carousel #items[umusic-fade-end], ytmusic-chip-cloud-renderer #chips[umusic-fade-end] { --umusic-fade-end: 96px; }
 
 /* Player bar: the track on the left, the playback controls in the middle
    (YouTube Music has them the other way round). Equal side columns keep the

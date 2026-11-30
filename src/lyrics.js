@@ -5,7 +5,7 @@
 'use strict';
 
 const API = 'https://lrclib.net/api';
-const UA = 'Ytmusium/0.1 (YouTube Music desktop client)';
+const UA = 'UMusic/0.1 (YouTube Music desktop client)';
 const MAX_DRIFT = 3; // seconds between our track and a search result
 
 // parseLRC turns "[mm:ss.xx]text" lines into [{t, text}], sorted by time.

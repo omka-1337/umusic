@@ -1,41 +1,38 @@
-# Ytmusium (Electron)
+# UMusic
 
-YouTube Music as a standalone app on Linux: a frameless, translucent window
-with rounded corners, the track you are listening to in Discord, and ad
-blocking. Successor to the Chromium-extension Ytmusium in `../Ytmusium`.
+YouTube Music as a standalone app for Linux and Windows: a frameless,
+translucent window with rounded corners, the track you are listening to in
+Discord, ad blocking, synced lyrics, a tray icon and its own settings page.
+Built on Electron; formerly called Ytmusium.
 
 ## Set up
 
 ```sh
 npm install
 node node_modules/electron/install.js   # npm 12 does not run Electron's own download script
-npm run install-desktop                 # "YouTube Music" in the menu
+npm run install-desktop                 # "UMusic" in the menu
 npm start                               # or run it from the terminal
 ```
 
-To keep the sign-in from the Chromium Ytmusium, close the app and run
-`node_modules/electron/dist/electron scripts/import-chromium-login.js` once:
-it decrypts the YouTube and Google cookies of the old profile (key from
-KWallet or the Secret Service) and stores them in this app's session.
-
-`npm run uninstall-desktop` removes the menu entry. Data (login, settings,
-log) lives in `~/.config/ytmusium`.
+`npm run uninstall-desktop` removes the menu entry. Data (sign-in, settings,
+log) lives in `~/.config/umusic` (`%APPDATA%\umusic` on Windows); the first
+start moves it over from the old `ytmusium` folder.
 
 ## Windows build
 
 ```sh
-WINEPREFIX=~/.cache/ytmusium-wine WINEDLLOVERRIDES="mscoree,mshtml=" npm run dist:win
+WINEPREFIX=~/.cache/umusic-wine WINEDLLOVERRIDES="mscoree,mshtml=" npm run dist:win
 ```
 
 first fetches Firefox ESR for Windows into `vendor/firefox-win` (checked
 against Mozilla's SHA512SUMS, unpacked with 7-Zip, updates and telemetry off
 through `policies.json`; `npm run fetch-firefox -- --force` refreshes it), then
-gives `dist/Ytmusium-Setup-<version>.exe`: a one-click NSIS installer into the
-user's profile (no admin rights), with a "Ytmusium (YouTube Music)" shortcut
+gives `dist/UMusic-Setup-<version>.exe`: a one-click NSIS installer into the
+user's profile (no admin rights), with a "UMusic (YouTube Music)" shortcut
 and an uninstaller. electron-builder runs `rcedit` under Wine to put the icon
 in the `.exe`; the prefix above keeps that away from `~/.wine`. The build is
 not code-signed, so SmartScreen warns on first start ("More info" → "Run
-anyway"). Data lives in `%APPDATA%\ytmusium`.
+anyway"). Data lives in `%APPDATA%\umusic`.
 
 On Windows, Discord is reached through its named pipes and Windows 11 22H2+
 draws the blur itself (`backgroundMaterial: 'acrylic'`); older Windows gets
@@ -61,7 +58,7 @@ and the KDE blur setup are Linux-only.
   The tray icon shows or hides the window on a click; its menu names the
   track and has play/pause, next, previous, show/hide and Quit, the only way
   to close the app for good. Starting the app again shows the running one.
-  Tests get no tray unless `YTMUSIUM_TRAY=1`.
+  Tests get no tray unless `UMUSIC_TRAY=1`.
 - **Look** (`src/ytm/style.css`). The page draws a dark tint over the desktop
   and its panels turn see-through; the tint's opacity comes from the
   transparency setting. "Transparent background" off makes the window solid
@@ -117,14 +114,14 @@ and the KDE blur setup are Linux-only.
   (Firefox keeps them unencrypted and not tied to the browser) into its
   session, deletes the profile and reloads. The Windows build carries its own
   Firefox ESR; on Linux any installed Firefox, LibreWolf, Zen, Waterfox or
-  Floorp does (`YTMUSIUM_FIREFOX` picks one).
+  Floorp does (`UMUSIC_FIREFOX` picks one).
 - **Links** outside YouTube and Google sign-in open in the default browser.
 
 ## Blur behind the window
 
 Blur is the compositor's job, and no standard way to ask for it reaches
 Electron, so the app only makes itself recognisable (window class / app id
-`ytmusium-electron`) and the settings panel says how to get blur on the
+`umusic`) and the settings panel says how to get blur on the
 desktop at hand (`src/desktop.js`):
 
 - **KDE Plasma** — the [Better Blur DX](https://github.com/xarblu/kwin-effects-better-blur-dx)
@@ -137,7 +134,7 @@ desktop at hand (`src/desktop.js`):
   better_blur_dxEnabled=true
 
   [Effect-better-blur-dx]
-  WindowClasses=ytmusium-electron
+  WindowClasses=umusic
   BlurMatching=true
   BlurNonMatching=false
   CornerRadius=12
@@ -146,9 +143,9 @@ desktop at hand (`src/desktop.js`):
   It only loads with the exact KWin it was built for: rebuild it after
   Plasma updates.
 - **GNOME** — the Blur my Shell extension, *Applications* blur, with the
-  window `ytmusium-electron` added.
+  window `umusic` added.
 - **Hyprland** — blurs translucent windows when `decoration:blur:enabled` is on.
-- **SwayFX** — `blur enable` and a rule for app_id `ytmusium-electron`
+- **SwayFX** — `blur enable` and a rule for app_id `umusic`
   (plain Sway has no blur).
 
 Without blur, lower the transparency in the settings so text stays readable.
@@ -159,8 +156,8 @@ Without blur, lower the transparency in the settings so text stays readable.
 npm test
 ```
 
-`YTMUSIUM_TEST=1` opens the DevTools protocol on port 9555 (or
-`YTMUSIUM_DEBUG_PORT`) and leaves Discord alone (`YTMUSIUM_DISCORD=1` to
-show statuses anyway); `YTMUSIUM_DATA=<dir>` keeps a test's data elsewhere; `YTMUSIUM_HIDDEN=1`
-never shows the window and `YTMUSIUM_OFFSCREEN=1` draws it off screen, so it
+`UMUSIC_TEST=1` opens the DevTools protocol on port 9555 (or
+`UMUSIC_DEBUG_PORT`) and leaves Discord alone (`UMUSIC_DISCORD=1` to
+show statuses anyway); `UMUSIC_DATA=<dir>` keeps a test's data elsewhere; `UMUSIC_HIDDEN=1`
+never shows the window and `UMUSIC_OFFSCREEN=1` draws it off screen, so it
 can still be clicked and photographed over the DevTools protocol.

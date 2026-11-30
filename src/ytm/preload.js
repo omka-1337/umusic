@@ -56,22 +56,22 @@ function applyLook(settings) {
   look = { ...look, ...settings };
   const root = document.documentElement;
   const opacity = look.transparent ? (100 - look.transparency) / 100 : 1;
-  root.style.setProperty('--ytmusium-opacity', String(opacity));
-  root.toggleAttribute('ytmusium-noblur', !look.transparent || !look.blur);
+  root.style.setProperty('--umusic-opacity', String(opacity));
+  root.toggleAttribute('umusic-noblur', !look.transparent || !look.blur);
 }
 
 // ---- window chrome ----
 
 function addChrome() {
-  if (document.getElementById('ytmusium-controls')) return;
+  if (document.getElementById('umusic-controls')) return;
   const button = (cls, title, d, channel) =>
     h('button', { class: cls, title, 'aria-label': title, onclick: () => ipcRenderer.send(channel) }, icon(d, 18));
   document.documentElement.append(
-    h('div', { id: 'ytmusium-controls' },
+    h('div', { id: 'umusic-controls' },
       button('min', tr('controls.minimise'), ICONS.minimise, 'window:minimise'),
       button('max', tr('controls.maximise'), ICONS.maximise, 'window:toggle-maximise'),
       button('close', tr('controls.close'), ICONS.close, 'window:close')),
-    h('div', { id: 'ytmusium-frame' }));
+    h('div', { id: 'umusic-frame' }));
   // Double-click on the title bar's empty part maximises, like a real one.
   document.addEventListener('dblclick', e => {
     const t = e.target;
@@ -82,12 +82,12 @@ function addChrome() {
 }
 
 ipcRenderer.on('window:maximised', (_e, on) => {
-  document.documentElement.toggleAttribute('ytmusium-maximised', on);
+  document.documentElement.toggleAttribute('umusic-maximised', on);
 });
 
 // ---- sidebar entry ----
 
-const ENTRY = 'ytmusium-settings-entry';
+const ENTRY = 'umusic-settings-entry';
 const entryCSS = `
   :host { display: block; }
   .item {
@@ -123,7 +123,7 @@ function makeEntry() {
 // Keeps one entry right after each Library entry (marked by page.js); the
 // sidebar re-renders now and then, which can drop or move it.
 function placeEntries() {
-  for (const lib of document.querySelectorAll('ytmusic-guide-entry-renderer[ytmusium-library]')) {
+  for (const lib of document.querySelectorAll('ytmusic-guide-entry-renderer[umusic-library]')) {
     let entry = lib.nextElementSibling;
     if (!entry || entry.tagName.toLowerCase() !== ENTRY) {
       entry = makeEntry();
@@ -134,7 +134,7 @@ function placeEntries() {
   }
   for (const entry of document.querySelectorAll(ENTRY)) {
     const prev = entry.previousElementSibling;
-    if (!prev || !prev.hasAttribute('ytmusium-library')) entry.remove();
+    if (!prev || !prev.hasAttribute('umusic-library')) entry.remove();
   }
 }
 
@@ -237,7 +237,7 @@ async function openSettingsPage() {
   if (document.querySelector('ytmusic-app-layout')?.getAttribute('player-ui-state') === 'PLAYER_PAGE_OPEN') {
     document.querySelector('ytmusic-player-bar .toggle-player-page-button')?.click();
   }
-  const host = document.createElement('ytmusium-settings');
+  const host = document.createElement('umusic-settings');
   const root = host.attachShadow({ mode: 'closed' });
   const sw = () => h('input', { type: 'checkbox', role: 'switch', disabled: true });
 
@@ -306,7 +306,7 @@ async function openSettingsPage() {
     document.removeEventListener('yt-navigate-start', onNav, true);
     document.removeEventListener('click', onClick, true);
     for (const e of document.querySelectorAll(ENTRY)) e.removeAttribute('active');
-    document.documentElement.removeAttribute('ytmusium-settings-open');
+    document.documentElement.removeAttribute('umusic-settings-open');
     settingsPage = null;
   }
   document.addEventListener('keydown', onKey, true);
@@ -314,7 +314,7 @@ async function openSettingsPage() {
   document.addEventListener('click', onClick, true);
   placeSettingsPage(page);
   document.documentElement.append(host);
-  document.documentElement.setAttribute('ytmusium-settings-open', '');
+  document.documentElement.setAttribute('umusic-settings-open', '');
   settingsPage = { host, close };
   for (const e of document.querySelectorAll(ENTRY)) e.setAttribute('active', '');
 
@@ -397,22 +397,22 @@ const lyr = { id: null, data: null, asking: false, retryAt: 0, el: null, lines: 
 function resetLyrics() {
   if (lyr.el) lyr.el.remove();
   const tab = document.querySelector(LYRICS_TAB);
-  if (tab) tab.removeAttribute('ytmusium-synced');
+  if (tab) tab.removeAttribute('umusic-synced');
   Object.assign(lyr, { id: null, data: null, retryAt: 0, el: null, lines: [], active: -1 });
 }
 
 function renderLyrics(data) {
-  const el = h('ytmusium-lyrics', {});
+  const el = h('umusic-lyrics', {});
   if (data.instrumental) {
-    el.append(h('div', { class: 'ytmusium-line active' }, tr('lyrics.instrumental')));
+    el.append(h('div', { class: 'umusic-line active' }, tr('lyrics.instrumental')));
   } else {
     lyr.lines = data.lines.map(line => {
-      const div = h('div', { class: 'ytmusium-line', onclick: () => ipcRenderer.send('player:seek', line.t) }, line.text || '♪');
+      const div = h('div', { class: 'umusic-line', onclick: () => ipcRenderer.send('player:seek', line.t) }, line.text || '♪');
       el.append(div);
       return { t: line.t, div };
     });
   }
-  el.append(h('div', { class: 'ytmusium-lyrics-source' }, tr('lyrics.source', { source: data.source })));
+  el.append(h('div', { class: 'umusic-lyrics-source' }, tr('lyrics.source', { source: data.source })));
   // Scrolling by hand pauses following the song for a few seconds.
   for (const ev of ['wheel', 'touchmove']) el.addEventListener(ev, () => { lyr.userUntil = Date.now() + 4000; }, { passive: true });
   return el;
@@ -440,7 +440,7 @@ function lyricsTick() {
   const box = tab.querySelector('ytmusic-section-list-renderer #contents') || tab;
   if (!lyr.el) lyr.el = renderLyrics(data);
   if (lyr.el.parentElement !== box) box.append(lyr.el);
-  tab.setAttribute('ytmusium-synced', '');
+  tab.setAttribute('umusic-synced', '');
 
   const player = document.getElementById('movie_player');
   const video = document.querySelector('video');
@@ -483,7 +483,7 @@ let signinCard = null;
 ipcRenderer.on('signin:state', (_e, { state, message }) => {
   if (signinCard) { signinCard.remove(); signinCard = null; }
   if (state !== 'waiting' && state !== 'error') return; // done reloads the page
-  const host = document.createElement('ytmusium-signin');
+  const host = document.createElement('umusic-signin');
   const root = host.attachShadow({ mode: 'closed' });
   const close = () => { host.remove(); if (signinCard === host) signinCard = null; };
   const [title, text, button] = state === 'waiting'
@@ -505,8 +505,8 @@ const FADE = 'ytmusic-carousel #items, ytmusic-chip-cloud-renderer #chips';
 
 function markFade(el) {
   const rest = el.scrollWidth - el.clientWidth - el.scrollLeft;
-  el.toggleAttribute('ytmusium-fade-start', el.scrollLeft > 2);
-  el.toggleAttribute('ytmusium-fade-end', rest > 2);
+  el.toggleAttribute('umusic-fade-start', el.scrollLeft > 2);
+  el.toggleAttribute('umusic-fade-end', rest > 2);
 }
 
 // ---- search in the middle ----

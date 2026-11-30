@@ -12,8 +12,8 @@ test('desktop detection', () => {
 });
 
 test('hints name the window class where one is needed', () => {
-  assert.match(hint('kde'), /Better Blur DX.*ytmusium-electron/);
-  assert.match(hint('gnome'), /Blur my Shell.*ytmusium-electron/);
+  assert.match(hint('kde'), /Better Blur DX.*umusic/);
+  assert.match(hint('gnome'), /Blur my Shell.*umusic/);
   assert.strictEqual(hint('kde', true), 'Розмиття фону працює.');
 });
 

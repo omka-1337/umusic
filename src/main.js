@@ -1,4 +1,4 @@
-// Ytmusium: YouTube Music in a frameless, translucent window with rounded
+// UMusic: YouTube Music in a frameless, translucent window with rounded
 // corners, Discord Rich Presence and optional ad blocking.
 //
 // The window (BaseWindow) is transparent and has no content of its own; the
@@ -26,26 +26,37 @@ const RADIUS = 12;
 const ICON = path.join(__dirname, '..', 'assets', 'youtube-music.png');
 const PAGE_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'page.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, 'ytm', 'style.css'), 'utf8');
-// YTMUSIUM_TEST=1: DevTools protocol on a local port and no Discord, for
+// UMUSIC_TEST=1: DevTools protocol on a local port and no Discord, for
 // automated checks.
-const TEST = process.env.YTMUSIUM_TEST === '1';
+const TEST = process.env.UMUSIC_TEST === '1';
 
-app.setName('ytmusium'); // data in ~/.config/ytmusium
-if (process.env.YTMUSIUM_DATA) app.setPath('userData', process.env.YTMUSIUM_DATA);
+app.setName('umusic'); // data in ~/.config/umusic
+if (process.env.UMUSIC_DATA) app.setPath('userData', process.env.UMUSIC_DATA);
+// The app was called Ytmusium: its data (sign-in, settings) moves over once.
+{
+  const dir = app.getPath('userData');
+  const old = path.join(app.getPath('appData'), 'ytmusium');
+  if (!process.env.UMUSIC_DATA && !fs.existsSync(dir) && fs.existsSync(old)) {
+    try {
+      fs.renameSync(old, dir);
+      if (fs.existsSync(path.join(dir, 'ytmusium.log'))) fs.renameSync(path.join(dir, 'ytmusium.log'), path.join(dir, 'umusic.log'));
+    } catch (_) {}
+  }
+}
 // The window class (X11) / app id (Wayland) that ties the window to its menu
 // entry, so the taskbar shows the right icon.
 if (process.platform === 'linux') {
-  app.setDesktopName('ytmusium-electron.desktop'); // Linux-only API
-  app.commandLine.appendSwitch('class', 'ytmusium-electron');
+  app.setDesktopName('umusic.desktop'); // Linux-only API
+  app.commandLine.appendSwitch('class', 'umusic');
 }
 // Windows ties the taskbar button to the installer's shortcut by this id
 // (electron-builder's appId).
 if (process.platform === 'win32') app.setAppUserModelId('io.github.ytmusium');
 // Google refuses sign-in from browsers that call themselves Electron.
-app.userAgentFallback = app.userAgentFallback.replace(/ (Electron|ytmusium)\/\S+/g, '');
-if (TEST) app.commandLine.appendSwitch('remote-debugging-port', process.env.YTMUSIUM_DEBUG_PORT || '9555');
+app.userAgentFallback = app.userAgentFallback.replace(/ (Electron|umusic)\/\S+/gi, '');
+if (TEST) app.commandLine.appendSwitch('remote-debugging-port', process.env.UMUSIC_DEBUG_PORT || '9555');
 
-const logFile = path.join(app.getPath('userData'), 'ytmusium.log');
+const logFile = path.join(app.getPath('userData'), 'umusic.log');
 function log(msg) {
   const line = `${new Date().toISOString()} ${msg}\n`;
   fs.appendFile(logFile, line, () => {});
@@ -94,8 +105,8 @@ function createWindow(adblock) {
     // older Windows and Linux ignore this (on Linux blur is the compositor's).
     backgroundMaterial: acrylic() ? 'acrylic' : 'none',
     title: 'YouTube Music', icon: ICON,
-    // YTMUSIUM_HIDDEN=1: never shown, so checks run without taking the screen.
-    show: process.env.YTMUSIUM_HIDDEN !== '1',
+    // UMUSIC_HIDDEN=1: never shown, so checks run without taking the screen.
+    show: process.env.UMUSIC_HIDDEN !== '1',
   });
   const ses = session.fromPartition('persist:ytmusic');
   ses.setUserAgent(app.userAgentFallback);
@@ -108,9 +119,9 @@ function createWindow(adblock) {
       contextIsolation: true,
       sandbox: true,
       backgroundThrottling: false, // keep presence going while minimised
-      // YTMUSIUM_OFFSCREEN=1 (tests): drawn off screen, so a hidden window can
+      // UMUSIC_OFFSCREEN=1 (tests): drawn off screen, so a hidden window can
       // still be clicked and photographed.
-      offscreen: TEST && process.env.YTMUSIUM_OFFSCREEN === '1',
+      offscreen: TEST && process.env.UMUSIC_OFFSCREEN === '1',
     },
   });
   view.setBackgroundColor('#00000000');
@@ -351,7 +362,7 @@ if (!app.requestSingleInstanceLock()) {
     settings = new Settings(dir);
     const adblock = new Adblock({ dir, log, debug: TEST });
     // Tests leave the real Discord alone unless asked to show a status.
-    const client = TEST && process.env.YTMUSIUM_DISCORD !== '1' ? { set() {}, close() {} } : new Discord({ log });
+    const client = TEST && process.env.UMUSIC_DISCORD !== '1' ? { set() {}, close() {} } : new Discord({ log });
     // The status goes out only while the setting allows it.
     const discord = new DiscordSwitch(client, settings.get().discord);
     app.on('will-quit', () => {
@@ -362,7 +373,7 @@ if (!app.requestSingleInstanceLock()) {
     wireIPC(adblock, new Lyrics({ log }), discord);
     createWindow(adblock);
     // No tray in tests unless asked: they would put icons in the user's tray.
-    if (!TEST || process.env.YTMUSIUM_TRAY === '1') {
+    if (!TEST || process.env.UMUSIC_TRAY === '1') {
       tray = new AppTray({
         icon: ICON,
         tr,

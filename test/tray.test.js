@@ -19,6 +19,6 @@ test('tray menu with nothing playing, hidden window, another language', () => {
   const labels = m.filter(i => i.label).map(i => i.label);
   assert.deepStrictEqual(labels, ['Nic nie gra', 'Odtwórz', 'Następny utwór', 'Poprzedni utwór', 'Pokaż', 'Zakończ']);
   assert.ok(m.filter(i => ['Odtwórz', 'Następny utwór', 'Poprzedni utwór'].includes(i.label)).every(i => !i.enabled));
-  assert.strictEqual(tooltip({ track: null }), 'YouTube Music');
+  assert.strictEqual(tooltip({ track: null }), 'UMusic');
   assert.strictEqual(tooltip({ track: { title: 'X', artist: '' } }), 'X');
 });

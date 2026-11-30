@@ -7,7 +7,7 @@ const path = require('node:path');
 const { Settings, DEFAULTS, clean } = require('../src/settings');
 
 test('defaults, clamping and saving', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ytmusium-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'umusic-'));
   try {
     const s = new Settings(dir);
     assert.deepStrictEqual(s.get(), DEFAULTS);

@@ -7,7 +7,7 @@ const { execFile } = require('node:child_process');
 const os = require('node:os');
 const { t } = require('./i18n');
 
-const CLASS = 'ytmusium-electron';
+const CLASS = 'umusic';
 
 function desktop(env = process.env, platform = process.platform) {
   if (platform === 'win32') return 'windows';

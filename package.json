@@ -1,5 +1,5 @@
 {
-  "name": "ytmusium",
+  "name": "umusic",
   "version": "0.2.2",
   "description": "YouTube Music as a standalone app: translucent window, Discord Rich Presence, ad blocking",
   "main": "src/main.js",
@@ -19,10 +19,10 @@
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3"
   },
-  "author": "Ytmusium",
+  "author": "UMusic",
   "build": {
     "appId": "io.github.ytmusium",
-    "productName": "Ytmusium",
+    "productName": "UMusic",
     "copyright": "Unofficial YouTube Music client",
     "directories": {
       "output": "dist"
@@ -52,8 +52,8 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "Ytmusium (YouTube Music)",
-      "artifactName": "Ytmusium-Setup-${version}.${ext}",
+      "shortcutName": "UMusic (YouTube Music)",
+      "artifactName": "UMusic-Setup-${version}.${ext}",
       "deleteAppDataOnUninstall": false
     }
   }

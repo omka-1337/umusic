@@ -23,7 +23,7 @@ function menuTemplate(state, tr, act) {
 }
 
 // tooltip names the track, or just the app.
-const tooltip = state => (state.track ? `${state.track.artist ? `${state.track.artist} — ` : ''}${state.track.title}` : 'YouTube Music');
+const tooltip = state => (state.track ? `${state.track.artist ? `${state.track.artist} — ` : ''}${state.track.title}` : 'UMusic');
 
 class AppTray {
   constructor({ icon, tr, act }) {

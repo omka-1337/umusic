@@ -14,7 +14,7 @@
   for (const e of document.querySelectorAll('ytmusic-guide-entry-renderer')) {
     let id = null;
     try { id = e.data.navigationEndpoint.browseEndpoint.browseId; } catch (_) {}
-    e.toggleAttribute('ytmusium-library', id === 'FEmusic_library_landing');
+    e.toggleAttribute('umusic-library', id === 'FEmusic_library_landing');
   }
 
   // { track } with a track, or null for nothing to show (or an ad);

@@ -23,7 +23,7 @@ test('findFirefox looks through PATH for the Firefox family', () => {
     const zen = path.join(dir, 'zen-browser');
     fs.writeFileSync(zen, '#!/bin/sh\n', { mode: 0o755 });
     assert.strictEqual(findFirefox({ env: { PATH: dir }, platform: 'linux' }), zen);
-    assert.strictEqual(findFirefox({ env: { YTMUSIUM_FIREFOX: '/x/ff' } }), '/x/ff');
+    assert.strictEqual(findFirefox({ env: { UMUSIC_FIREFOX: '/x/ff' } }), '/x/ff');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
