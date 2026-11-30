@@ -1,6 +1,6 @@
 {
   "name": "umusic",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "YouTube Music as a standalone app: translucent window, Discord Rich Presence, ad blocking",
   "main": "src/main.js",
   "desktopName": "umusic.desktop",
