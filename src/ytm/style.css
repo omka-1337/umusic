@@ -137,3 +137,13 @@ ytmusic-carousel #items, ytmusic-chip-cloud-renderer #chips {
 }
 ytmusic-carousel #items[ytmusium-fade-start], ytmusic-chip-cloud-renderer #chips[ytmusium-fade-start] { --ytmusium-fade-start: 96px; }
 ytmusic-carousel #items[ytmusium-fade-end], ytmusic-chip-cloud-renderer #chips[ytmusium-fade-end] { --ytmusium-fade-end: 96px; }
+
+/* Player bar: the track on the left, the playback controls in the middle
+   (YouTube Music has them the other way round). Equal side columns keep the
+   controls centred. */
+ytmusic-player-bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; }
+ytmusic-player-bar .left-controls { grid-area: middle !important; }
+ytmusic-player-bar .middle-controls {
+  grid-area: start !important; justify-content: flex-start !important;
+  min-width: 0; padding-left: 16px;
+}

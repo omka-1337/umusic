@@ -49,6 +49,10 @@ and the KDE blur setup are Linux-only.
   (`setBorderRadius`), so the page itself is never clipped. The page's nav bar
   is the title bar (`-webkit-app-region: drag`); the window controls sit in
   it. Maximised or full screen, the corners go square.
+- **Layout.** The search box sits in the middle of the top bar (the preload
+  shifts it there, as far as the buttons on the right leave room; not on the
+  search page). The player bar has the track on the left and the playback
+  controls in the middle (style.css swaps YouTube Music's grid areas).
 - **Shelf edges.** Shelves and the mood chips fade out at an edge with more
   behind it (a mask on the scrolling box, marked by the preload as it
   scrolls) instead of cutting covers off.

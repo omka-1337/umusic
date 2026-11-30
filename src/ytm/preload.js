@@ -509,6 +509,27 @@ function markFade(el) {
   el.toggleAttribute('ytmusium-fade-end', rest > 2);
 }
 
+// ---- search in the middle ----
+//
+// The search box keeps its place in YouTube Music's layout and is shifted
+// (CSS translate) so that its middle meets the window's, as far as the
+// buttons on the right leave room. Not on the search page, which YouTube
+// Music widens.
+
+function centreSearch() {
+  const nav = document.querySelector('ytmusic-nav-bar');
+  const box = nav && nav.querySelector('ytmusic-search-box');
+  if (!box) return;
+  box.style.translate = '';
+  if (nav.hasAttribute('is-search-page')) return;
+  const r = box.getBoundingClientRect();
+  const buttons = [...nav.querySelectorAll('#right-content > *')].map(e => e.getBoundingClientRect()).filter(b => b.width > 0);
+  // The window controls take the last 150px.
+  const room = Math.min(innerWidth - 150, ...buttons.map(b => b.left)) - 16 - r.right;
+  const shift = Math.max(0, Math.min(innerWidth / 2 - (r.left + r.width / 2), room));
+  if (shift >= 1) box.style.translate = `${Math.round(shift)}px 0`;
+}
+
 // ---- start ----
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -523,4 +544,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (e.target instanceof Element && e.target.matches(FADE)) markFade(e.target);
   }, { capture: true, passive: true });
   setInterval(() => document.querySelectorAll(FADE).forEach(markFade), 500);
+  window.addEventListener('resize', centreSearch);
+  setInterval(centreSearch, 1000);
+  centreSearch();
 });
