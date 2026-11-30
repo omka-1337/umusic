@@ -153,13 +153,14 @@ const pageCSS = `
     font: 14px/20px Roboto, Noto, sans-serif; scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
   }
-  .inner { max-width: 1478px; margin: 0 auto; padding: 40px clamp(16px, 9.6%, 120px) 64px; box-sizing: border-box; }
+  /* One centred column, as wide as the rows. */
+  .inner { max-width: 840px; margin: 0 auto; padding: 40px 24px 64px; box-sizing: content-box; }
   h1 { margin: 0 0 8px; font: 700 45px/54px "YouTube Sans", Roboto, sans-serif; }
   section { margin-top: 40px; }
   h2 { margin: 0 0 8px; font: 700 28px/33.6px "YouTube Sans", Roboto, sans-serif; }
   .row {
     display: flex; align-items: center; gap: 24px; padding: 16px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1); max-width: 840px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
   label.row { cursor: pointer; }
   .row.off { opacity: 0.45; pointer-events: none; }
@@ -189,12 +190,12 @@ const pageCSS = `
   }
   select:focus-visible { outline: 2px solid #3ea6ff; outline-offset: 1px; }
   .note {
-    max-width: 840px; box-sizing: border-box; margin-top: 16px; padding: 12px 16px;
+    box-sizing: border-box; margin-top: 16px; padding: 12px 16px;
     border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: #aaa;
   }
   .note:empty { display: none; }
   .note.ok { color: #9ad59a; }
-  .status { max-width: 840px; margin-top: 12px; color: #aaa; }
+  .status { margin-top: 12px; color: #aaa; }
   .status:empty { display: none; }
   .status.error { color: #ff6e6e; }
   .actions { margin-top: 12px; }
@@ -204,6 +205,7 @@ const pageCSS = `
     font: 500 14px/36px Roboto, Noto, sans-serif; cursor: pointer;
   }
   .reload:hover { background: #d9d9d9; }
+  .version { margin-top: 48px; color: #717171; font-size: 13px; }
 `;
 
 let settingsPage = null; // { host, place, close }
@@ -256,6 +258,8 @@ async function openSettingsPage() {
   const actions = h('div', { class: 'actions', hidden: true },
     h('button', { class: 'reload', onclick: () => ipcRenderer.send('page:reload') }, tr('reload')));
   const say = (msg, error = false) => { status.textContent = msg; status.classList.toggle('error', error); };
+  const versionLine = h('div', { class: 'version' });
+  ipcRenderer.invoke('app:version').then(v => { if (v) versionLine.textContent = `UMusic ${v}`; });
 
   const sliderRow = h('div', { class: 'row' },
     h('div', { class: 'text' }, h('div', { class: 'name' }, tr('transparency.name')), h('div', { class: 'hint' }, tr('transparency.hint'))),
@@ -283,7 +287,8 @@ async function openSettingsPage() {
         toggleRow(tr('lyrics.name'), tr('lyrics.hint'), lyricsToggle)),
       h('section', {},
         h('h2', {}, tr('section.integrations')),
-        toggleRow(tr('discord.name'), tr('discord.hint'), discordToggle))));
+        toggleRow(tr('discord.name'), tr('discord.hint'), discordToggle)),
+      versionLine));
   root.append(h('style', {}, pageCSS), page);
 
   // Away when YouTube Music goes anywhere, or on Esc.

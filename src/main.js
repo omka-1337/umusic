@@ -269,6 +269,7 @@ function wireIPC(adblock, lyrics, discord) {
   ipcMain.on('page:reload', e => { if (fromYTMusic(e)) view.webContents.reload(); });
   ipcMain.on('signin:cancel', e => { if (fromView(e) && signingIn) signingIn.abort(); });
 
+  ipcMain.handle('app:version', e => (fromView(e) ? app.getVersion() : null));
   ipcMain.handle('settings:get', e => (fromView(e) ? settings.get() : null));
   ipcMain.handle('blur:hint', e => (fromView(e) ? blurHint(process.env, process.platform, uiLang()) : null));
   // The preload's words, in the language of the page it is on.
