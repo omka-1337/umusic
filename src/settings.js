@@ -1,0 +1,45 @@
+// Settings the "Налаштування" panel changes, kept as JSON in the app's data
+// directory. Unknown or broken values fall back to the defaults.
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const DEFAULTS = Object.freeze({
+  adblock: false,
+  // How much of the desktop shows through the window, 0–90 %.
+  transparency: 30,
+  // Time-synced lyrics from LRCLIB in the Lyrics tab.
+  syncedLyrics: true,
+});
+
+function clean(s) {
+  const out = { ...DEFAULTS };
+  if (s && typeof s.adblock === 'boolean') out.adblock = s.adblock;
+  if (s && typeof s.syncedLyrics === 'boolean') out.syncedLyrics = s.syncedLyrics;
+  if (s && Number.isFinite(s.transparency)) out.transparency = Math.min(90, Math.max(0, Math.round(s.transparency)));
+  return out;
+}
+
+class Settings {
+  constructor(dir) {
+    this.file = path.join(dir, 'settings.json');
+    let saved = null;
+    try { saved = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (_) {}
+    this.value = clean(saved);
+  }
+
+  get() { return { ...this.value }; }
+
+  // update merges patch in, saves, and returns the new settings.
+  update(patch) {
+    this.value = clean({ ...this.value, ...patch });
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const tmp = this.file + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(this.value, null, 2) + '\n');
+    fs.renameSync(tmp, this.file);
+    return this.get();
+  }
+}
+
+module.exports = { Settings, DEFAULTS, clean };

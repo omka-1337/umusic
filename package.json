@@ -1,0 +1,60 @@
+{
+  "name": "ytmusium",
+  "version": "0.2.2",
+  "description": "YouTube Music as a standalone app: translucent window, Discord Rich Presence, ad blocking",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "install-desktop": "node scripts/install.js",
+    "uninstall-desktop": "node scripts/install.js --uninstall",
+    "dist:win": "node scripts/fetch-firefox.js && electron-builder --win nsis --x64",
+    "fetch-firefox": "node scripts/fetch-firefox.js"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3"
+  },
+  "author": "Ytmusium",
+  "build": {
+    "appId": "io.github.ytmusium",
+    "productName": "Ytmusium",
+    "copyright": "Unofficial YouTube Music client",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**",
+      "assets/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/youtube-music.png",
+      "extraResources": [
+        {
+          "from": "vendor/firefox-win",
+          "to": "firefox"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Ytmusium (YouTube Music)",
+      "artifactName": "Ytmusium-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

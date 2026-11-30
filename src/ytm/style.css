@@ -1,0 +1,113 @@
+/* Inserted into YouTube Music. The window is transparent and its corners are
+   rounded by Electron; the page draws a dark tint over the desktop (opacity
+   from the transparency setting) and its own panels go see-through. */
+
+:root {
+  --ytmusium-opacity: 0.7;
+  --ytmusium-tint: rgba(12, 12, 14, var(--ytmusium-opacity));
+  --ytmusium-panel: rgba(20, 20, 22, calc(var(--ytmusium-opacity) * 0.6));
+}
+
+html { background: var(--ytmusium-tint) !important; }
+
+body, ytmusic-app, ytmusic-app-layout, #layout, #content, #contents,
+ytmusic-browse-response, ytmusic-section-list-renderer,
+#guide-wrapper, #guide-content, #mini-guide, #mini-guide-background, #guide-spacer,
+ytmusic-guide-renderer, #nav-bar-divider {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+/* YouTube Music's own backdrops: a page-long gradient from 60 % to solid
+   black behind every browse page, a solid artist header fading the same way,
+   and a hero picture. Over a see-through window their slow alpha ramps show
+   as bands (each 8-bit step a stripe) and their ends are opaque. */
+ytmusic-browse-response .background-gradient,
+ytmusic-immersive-header-renderer .gradient-container {
+  background: none !important;
+}
+ytmusic-immersive-header-renderer { background: transparent !important; }
+ytmusic-browse-response #background.immersive-background { display: none !important; }
+/* The bars blur the page scrolling under them (backdrop-filter sees the page,
+   not the desktop). The nav bar's blur goes on #nav-bar-background, the
+   layer YouTube Music keeps under the bar (it fades it with the scroll; here
+   it stays): put on the bar itself, or in a pseudo-element inside it, the
+   blur would see nothing, since the bar's own layer bounds what it sees. */
+ytmusic-nav-bar { background: transparent !important; }
+#nav-bar-background {
+  opacity: 1 !important;
+  background: var(--ytmusium-panel) !important;
+  backdrop-filter: blur(64px) saturate(1.5) !important;
+}
+/* backdrop-filter lays its blurred copy over the page, not in its place, so
+   over a translucent page the sharp original shows through (only opaque
+   pictures looked blurred). An opaque ground under the bars, below the page
+   content, makes the blurred copy opaque; the rest of the window stays
+   see-through. The bottom one only while the player bar is up. */
+ytmusic-app-layout::before, ytmusic-app-layout::after {
+  content: ""; position: fixed; left: 0; right: 0; z-index: -1; pointer-events: none;
+  background: rgb(12, 12, 14);
+}
+ytmusic-app-layout::before { top: 0; height: 65px; } /* #nav-bar-background's height */
+ytmusic-app-layout::after { bottom: 0; height: 72px; display: none; }
+ytmusic-app-layout:not([player-ui-state="INACTIVE"])::after { display: block; }
+/* One translucent layer under the player bar, not two stacked. */
+#player-bar-background {
+  background: var(--ytmusium-panel) !important;
+  backdrop-filter: blur(64px) saturate(1.5) !important;
+}
+ytmusic-player-bar { background: transparent !important; }
+ytmusic-player-page { background: var(--ytmusium-tint) !important; }
+
+/* The nav bar is the title bar: its empty parts move the window. */
+ytmusic-nav-bar { -webkit-app-region: drag; }
+ytmusic-nav-bar :is(a, button, input, ytmusic-search-box, yt-icon-button,
+  tp-yt-paper-icon-button, ytmusic-settings-button, yt-img-shadow, #right-content > *) {
+  -webkit-app-region: no-drag;
+}
+/* Room for the window controls (138px from the window's edge). */
+ytmusic-nav-bar #right-content { padding-right: 150px !important; }
+
+#ytmusium-controls {
+  position: fixed; top: 14px; right: 14px; z-index: 10000;
+  display: flex; gap: 8px; -webkit-app-region: no-drag;
+}
+#ytmusium-controls button {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+#ytmusium-controls button:hover { background: rgba(255, 255, 255, 0.12); }
+#ytmusium-controls button.close:hover { background: #e81123; }
+
+/* A hairline along the rounded edge. */
+#ytmusium-frame {
+  position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
+  border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+html[ytmusium-maximised] #ytmusium-frame { display: none; }
+
+/* The page's own scrollbar is hidden; the page still scrolls with the wheel
+   and keys. YouTube Music styles and hides the other scrollbars itself (any
+   scrollbar-color here would undo its ::-webkit-scrollbar hiding in the
+   shelves), and it narrows the nav and player bars by the page scrollbar's
+   width, which is now nothing. */
+html, body { scrollbar-width: none !important; }
+html { --ytmusic-scrollbar-width: 0px !important; }
+/* Shelves and the mood chips scroll sideways with their arrows (and
+   Shift+wheel); no scrollbar under them. */
+ytmusic-carousel #items, ytmusic-chip-cloud-renderer #chips { scrollbar-width: none !important; }
+
+/* Synced lyrics in the player's Lyrics tab (preload.js), in place of
+   YouTube Music's plain text. */
+ytmusic-tab-renderer[ytmusium-synced] ytmusic-description-shelf-renderer,
+ytmusic-tab-renderer[ytmusium-synced] ytmusic-message-renderer { display: none !important; }
+ytmusium-lyrics { display: block; padding: 16px 8px 45vh; }
+.ytmusium-line {
+  margin: 0 0 14px; cursor: pointer; color: rgba(255, 255, 255, 0.35);
+  font: 700 24px/1.35 "YouTube Sans", Roboto, Noto, sans-serif;
+  transform-origin: left center; transition: color 0.25s, transform 0.25s;
+}
+.ytmusium-line:hover { color: rgba(255, 255, 255, 0.75); }
+.ytmusium-line.past { color: rgba(255, 255, 255, 0.55); }
+.ytmusium-line.active { color: #fff; transform: scale(1.03); }
+.ytmusium-lyrics-source { margin-top: 28px; color: rgba(255, 255, 255, 0.45); font: 12px Roboto, Noto, sans-serif; }
