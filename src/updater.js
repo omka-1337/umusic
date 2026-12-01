@@ -15,10 +15,12 @@ const CHECK_TIMEOUT_MS = 8000;
 const velopack = () => require('velopack');
 
 // hooks runs Velopack's install/update hooks; call first thing in main.js
-// (on an install or uninstall hook it does its work and exits).
-function hooks({ onFirstRun = () => {} } = {}) {
+// (on an install or uninstall hook it does its work and exits). autoApply:
+// whether an update downloaded earlier is applied on start (Velopack's
+// default) or left alone, when the user turned updates off.
+function hooks({ autoApply = true, onFirstRun = () => {} } = {}) {
   try {
-    velopack().VelopackApp.build().onFirstRun(onFirstRun).run();
+    velopack().VelopackApp.build().setAutoApplyOnStartup(autoApply).onFirstRun(onFirstRun).run();
   } catch (_) {
     // Not packed by Velopack (development): nothing to hook.
   }

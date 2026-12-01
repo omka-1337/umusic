@@ -18,6 +18,9 @@ const DEFAULTS = Object.freeze({
   syncedLyrics: true,
   // "Listening to" status in Discord.
   discord: true,
+  // Check for updates on start, and apply one already downloaded (Velopack
+  // installs only). Off, the app stays on its version until turned back on.
+  autoUpdate: true,
   // 'auto' leaves the language to YouTube Music, the app following it;
   // otherwise one of i18n.LANGS for both.
   language: 'auto',
@@ -33,6 +36,7 @@ function clean(s) {
   if (s && typeof s.blur === 'boolean') out.blur = s.blur;
   if (s && typeof s.syncedLyrics === 'boolean') out.syncedLyrics = s.syncedLyrics;
   if (s && typeof s.discord === 'boolean') out.discord = s.discord;
+  if (s && typeof s.autoUpdate === 'boolean') out.autoUpdate = s.autoUpdate;
   if (s && (s.language === 'auto' || LANGS.includes(s.language))) out.language = s.language;
   if (s && typeof s.ytmLangBefore === 'string' && /^[A-Za-z-]{0,12}$/.test(s.ytmLangBefore)) out.ytmLangBefore = s.ytmLangBefore;
   if (s && Number.isFinite(s.transparency)) out.transparency = Math.min(90, Math.max(0, Math.round(s.transparency)));

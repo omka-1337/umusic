@@ -19,6 +19,12 @@ test('defaults, clamping and saving', () => {
   }
 });
 
+test('automatic updates setting', () => {
+  assert.strictEqual(DEFAULTS.autoUpdate, true);
+  assert.strictEqual(clean({ autoUpdate: false }).autoUpdate, false);
+  assert.strictEqual(clean({ autoUpdate: 'no' }).autoUpdate, true);
+});
+
 test('language settings', () => {
   assert.strictEqual(clean({ language: 'pl' }).language, 'pl');
   assert.strictEqual(clean({ language: 'xx' }).language, 'auto');

@@ -10,10 +10,7 @@ const { app, BaseWindow, WebContentsView, ipcMain, session, shell } = require('e
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Velopack's install and update hooks come first: on one, it does its work
-// and exits before anything else here runs.
 const updater = require('./updater');
-updater.hooks();
 
 const { Discord, DiscordSwitch } = require('./discord');
 const { Presence, activity, describe } = require('./presence');
@@ -49,6 +46,10 @@ if (process.env.UMUSIC_DATA) app.setPath('userData', process.env.UMUSIC_DATA);
     } catch (_) {}
   }
 }
+// Velopack's install and update hooks, before anything else starts (on one,
+// it does its work and exits). With updates turned off, an update downloaded
+// earlier is not applied either.
+updater.hooks({ autoApply: new Settings(app.getPath('userData')).get().autoUpdate });
 // The window class (X11) / app id (Wayland) that ties the window to its menu
 // entry, so the taskbar shows the right icon.
 if (process.platform === 'linux') {
@@ -311,7 +312,7 @@ function wireIPC(adblock, lyrics, discord) {
   ipcMain.handle('settings:set', async (e, patch) => {
     if (!fromYTMusic(e) || !patch || typeof patch !== 'object') return { error: tr('forbidden') };
     // Only what the panel shows; ytmLangBefore is the app's own.
-    const allowed = ['adblock', 'transparent', 'transparency', 'blur', 'syncedLyrics', 'discord', 'language'];
+    const allowed = ['adblock', 'transparent', 'transparency', 'blur', 'syncedLyrics', 'discord', 'language', 'autoUpdate'];
     const before = settings.get();
     const next = settings.update(Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k))));
     if (process.platform === 'win32' && (next.transparent !== before.transparent || next.blur !== before.blur)) {
@@ -384,7 +385,7 @@ if (!app.requestSingleInstanceLock()) {
     settings = new Settings(dir);
     // Updates before anything else opens (installed builds only). The page's
     // language is not known yet: the setting's, else the system's.
-    const um = TEST ? null : updater.manager(log);
+    const um = TEST || !settings.get().autoUpdate ? null : updater.manager(log);
     if (um) {
       const lang = settings.get().language !== 'auto' ? settings.get().language : i18n.pick(app.getLocale());
       const result = await updater.run({ um, log, icon: ICON, tr: (key, vars) => i18n.t(lang, key, vars) });

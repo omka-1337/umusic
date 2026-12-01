@@ -254,6 +254,7 @@ async function openSettingsPage() {
   const adblockToggle = sw();
   const lyricsToggle = sw();
   const discordToggle = sw();
+  const updateToggle = sw();
   const status = h('div', { class: 'status' });
   const actions = h('div', { class: 'actions', hidden: true },
     h('button', { class: 'reload', onclick: () => ipcRenderer.send('page:reload') }, tr('reload')));
@@ -273,7 +274,8 @@ async function openSettingsPage() {
         h('h2', {}, tr('section.general')),
         h('div', { class: 'row' },
           h('div', { class: 'text' }, h('div', { class: 'name' }, tr('language.name')), h('div', { class: 'hint' }, tr('language.hint'))),
-          langSelect)),
+          langSelect),
+        toggleRow(tr('autoUpdate.name'), tr('autoUpdate.hint'), updateToggle)),
       h('section', {},
         h('h2', {}, tr('section.appearance')),
         toggleRow(tr('transparent.name'), tr('transparent.hint'), transparentToggle),
@@ -337,7 +339,8 @@ async function openSettingsPage() {
     adblockToggle.checked = s.adblock;
     lyricsToggle.checked = s.syncedLyrics;
     discordToggle.checked = s.discord;
-    for (const t of [transparentToggle, blurToggle, adblockToggle, lyricsToggle, discordToggle]) t.disabled = false;
+    updateToggle.checked = s.autoUpdate;
+    for (const t of [transparentToggle, blurToggle, adblockToggle, lyricsToggle, discordToggle, updateToggle]) t.disabled = false;
     showAppearance(s);
   };
   const s0 = await ipcRenderer.invoke('settings:get');
@@ -372,6 +375,7 @@ async function openSettingsPage() {
     resetLyrics();
   });
   discordToggle.addEventListener('change', () => set({ discord: discordToggle.checked }));
+  updateToggle.addEventListener('change', () => set({ autoUpdate: updateToggle.checked }));
   adblockToggle.addEventListener('change', async () => {
     const want = adblockToggle.checked;
     adblockToggle.disabled = true;

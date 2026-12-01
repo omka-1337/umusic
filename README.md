@@ -40,6 +40,9 @@ downloads only what changed.
 updates…" window (`src/updater.js`); with an update it shows the download,
 applies it and restarts into the new version; offline, after 8 s without an
 answer or on any error it just starts. `npm start` and test runs skip it.
+Settings → General → Automatic updates turns it off: no check on start, and
+an update downloaded earlier is not applied either (Velopack would otherwise
+apply it on the next start).
 
 **Windows.** `UMusic-win-Setup.exe` installs into
 `%LocalAppData%\UMusic` with no admin rights and no questions. The build is not
