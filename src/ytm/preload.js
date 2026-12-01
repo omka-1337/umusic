@@ -547,6 +547,83 @@ function centreSearch() {
   if (shift >= 1) box.style.translate = `${Math.round(shift)}px 0`;
 }
 
+// ---- long track titles ----
+
+// The player bar's title, when longer than its width (style.css), fades at
+// the edge with text behind it; on hover it scrolls to the end and back, and
+// eases back to the start when the mouse leaves.
+const TITLE = 'ytmusic-player-bar .content-info-wrapper .title';
+const FADE_PX = '24px';
+const marquee = { el: null, text: '', pos: 0, hover: false, raf: 0 };
+
+function titleFade(el) {
+  const max = el.scrollWidth - el.clientWidth;
+  const long = max > 1;
+  el.toggleAttribute('umusic-long', long);
+  el.style.setProperty('--umusic-title-l', long && el.scrollLeft > 1 ? FADE_PX : '0px');
+  el.style.setProperty('--umusic-title-r', long && el.scrollLeft < max - 1 ? FADE_PX : '0px');
+  return Math.max(0, max);
+}
+
+function runMarquee() {
+  cancelAnimationFrame(marquee.raf);
+  const el = marquee.el;
+  let last = performance.now();
+  let dir = 1;
+  let waitUntil = last + 700; // a moment to read the start first
+  const step = now => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const max = titleFade(el);
+    if (!marquee.hover) {
+      marquee.pos = Math.max(0, marquee.pos - 300 * dt);
+    } else if (max > 0 && now >= waitUntil) {
+      marquee.pos += dir * 40 * dt;
+      if (marquee.pos >= max || marquee.pos <= 0) {
+        marquee.pos = Math.min(max, Math.max(0, marquee.pos));
+        dir = -dir;
+        waitUntil = now + 1200;
+      }
+    }
+    el.scrollLeft = marquee.pos;
+    titleFade(el);
+    if (marquee.hover || marquee.pos > 0) marquee.raf = requestAnimationFrame(step);
+  };
+  marquee.raf = requestAnimationFrame(step);
+}
+
+function titleTick() {
+  const el = document.querySelector(TITLE);
+  if (!el) return;
+  if (el !== marquee.el) {
+    marquee.el = el;
+    el.addEventListener('mouseenter', () => { marquee.hover = true; runMarquee(); });
+    el.addEventListener('mouseleave', () => { marquee.hover = false; runMarquee(); });
+  }
+  // A new track starts from its first letter.
+  if (el.textContent !== marquee.text) {
+    marquee.text = el.textContent;
+    marquee.pos = 0;
+    el.scrollLeft = 0;
+  }
+  titleFade(el);
+}
+
+// The controls group is centred by the grid (style.css); play/pause sits a
+// little off its middle (the buttons beside it are spaced unevenly), so the
+// group shifts by that much to put play/pause itself on the bar's centre.
+function centrePlay() {
+  const bar = document.querySelector('ytmusic-player-bar');
+  const group = bar && bar.querySelector('.left-controls');
+  const play = group && group.querySelector('#play-pause-button');
+  if (!play || !play.offsetWidth) return;
+  const current = parseFloat(group.style.translate) || 0;
+  const b = bar.getBoundingClientRect();
+  const p = play.getBoundingClientRect();
+  const shift = Math.round(current + (b.left + b.width / 2) - (p.left + p.width / 2));
+  if (shift !== current) group.style.translate = shift ? `${shift}px 0` : '';
+}
+
 // ---- start ----
 
 // The app's styles and look before YouTube Music draws anything: the preload
@@ -576,7 +653,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (e.target instanceof Element && e.target.matches(FADE)) markFade(e.target);
   }, { capture: true, passive: true });
   setInterval(() => document.querySelectorAll(FADE).forEach(markFade), 500);
-  window.addEventListener('resize', centreSearch);
+  setInterval(() => { titleTick(); centrePlay(); }, 500);
+  window.addEventListener('resize', () => { centreSearch(); centrePlay(); });
   setInterval(centreSearch, 1000);
   centreSearch();
 });

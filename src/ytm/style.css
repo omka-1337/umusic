@@ -160,3 +160,23 @@ ytmusic-player-bar .middle-controls {
   grid-area: start !important; justify-content: flex-start !important;
   min-width: 0; padding-left: 16px;
 }
+/* Centred on play/pause: the time ("0:42 / 3:21") hangs off to the right of
+   the buttons instead of widening the centred group (YouTube Music gives the
+   group a fixed width to hold it). */
+ytmusic-player-bar .left-controls { position: relative !important; width: auto !important; }
+ytmusic-player-bar .left-controls .time-info {
+  position: absolute !important; left: 100% !important; top: 50% !important;
+  transform: translateY(-50%); white-space: nowrap !important; margin: 0 0 0 8px !important;
+}
+/* A long track title stops at a fixed width and fades out at the edge with
+   more text behind it; on hover it scrolls (preload.js: marquee). */
+ytmusic-player-bar .content-info-wrapper .title {
+  max-width: 32ch !important; text-overflow: clip !important;
+  --umusic-title-l: 0px; --umusic-title-r: 0px;
+}
+ytmusic-player-bar .content-info-wrapper .title[umusic-long] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--umusic-title-l),
+    #000 calc(100% - var(--umusic-title-r)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--umusic-title-l),
+    #000 calc(100% - var(--umusic-title-r)), transparent 100%);
+}
