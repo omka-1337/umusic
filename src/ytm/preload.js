@@ -4,7 +4,7 @@
 // createElement, never innerHTML.
 'use strict';
 
-const { ipcRenderer } = require('electron');
+const { ipcRenderer, webFrame } = require('electron');
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -549,10 +549,25 @@ function centreSearch() {
 
 // ---- start ----
 
+// The app's styles and look before YouTube Music draws anything: the preload
+// runs before the page is parsed, and the stylesheet comes in one synchronous
+// call instead of after the page's scripts (where it used to show up late).
+const boot = ipcRenderer.sendSync('boot:get');
+if (boot) {
+  webFrame.insertCSS(boot.css);
+  // The root element may not be there yet this early.
+  const onRoot = fn => {
+    if (document.documentElement) return fn();
+    const mo = new MutationObserver(() => { if (document.documentElement) { mo.disconnect(); fn(); } });
+    mo.observe(document, { childList: true });
+  };
+  onRoot(() => applyLook(boot.look));
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
   I18N = (await ipcRenderer.invoke('i18n:get', document.documentElement.lang)) || I18N;
   addChrome();
-  applyLook(await ipcRenderer.invoke('settings:get'));
+  if (!boot) applyLook(await ipcRenderer.invoke('settings:get'));
   setInterval(placeEntries, 1000);
   setInterval(lyricsTick, 100);
   // Scroll events don't bubble, but a capturing listener on the document

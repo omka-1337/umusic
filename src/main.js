@@ -149,7 +149,8 @@ function createWindow(adblock) {
   round();
 
   const wc = view.webContents;
-  wc.on('dom-ready', () => { wc.insertCSS(STYLE); round(); });
+  // The styles come from the preload, before the page draws (boot:get).
+  wc.on('dom-ready', round);
   wc.on('page-title-updated', (_e, title) => win.setTitle(title || 'YouTube Music'));
   wc.setWindowOpenHandler(({ url }) => {
     if (firefoxLogin.isSignInURL(url)) signIn();
@@ -288,6 +289,9 @@ function wireIPC(adblock, lyrics, discord) {
   ipcMain.on('signin:cancel', e => { if (fromView(e) && signingIn) signingIn.abort(); });
 
   ipcMain.handle('app:version', e => (fromView(e) ? app.getVersion() : null));
+  // Asked synchronously by the preload as each page starts, so the app's look
+  // is there from the page's first paint, not after YouTube Music's scripts.
+  ipcMain.on('boot:get', e => { e.returnValue = fromView(e) ? { css: STYLE, look: settings.get() } : null; });
   ipcMain.handle('settings:get', e => (fromView(e) ? settings.get() : null));
   ipcMain.handle('blur:hint', e => (fromView(e) ? blurHint(process.env, process.platform, uiLang()) : null));
   // The preload's words, in the language of the page it is on.
