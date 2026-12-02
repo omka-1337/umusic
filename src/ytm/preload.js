@@ -72,6 +72,8 @@ function addChrome() {
       button('max', tr('controls.maximise'), ICONS.maximise, 'window:toggle-maximise'),
       button('close', tr('controls.close'), ICONS.close, 'window:close')),
     h('div', { id: 'umusic-frame' }));
+  if (addChrome.listening) return;
+  addChrome.listening = true;
   // Double-click on the title bar's empty part maximises, like a real one.
   document.addEventListener('dblclick', e => {
     const t = e.target;
@@ -209,6 +211,9 @@ const pageCSS = `
 `;
 
 let settingsPage = null; // { host, place, close }
+// Set when the language is changed from the settings page: it opens again in
+// the new language once the switch is done.
+let reopenSettings = false;
 
 function toggleSettingsPage() {
   if (settingsPage) settingsPage.close();
@@ -236,8 +241,11 @@ const toggleRow = (name, hint, input) =>
 async function openSettingsPage() {
   if (settingsPage) return;
   // The player page would cover this one: bring it down first.
+  // (YouTube Music's newer player bar, ytmusic-miniplayer, has no toggle
+  // button: a click on its cover does it.)
   if (document.querySelector('ytmusic-app-layout')?.getAttribute('player-ui-state') === 'PLAYER_PAGE_OPEN') {
-    document.querySelector('ytmusic-player-bar .toggle-player-page-button')?.click();
+    (document.querySelector('ytmusic-player-bar .toggle-player-page-button') ||
+      document.querySelector('ytmusic-miniplayer .ytmusicTrackInfoThumbnailWrapper'))?.click();
   }
   const host = document.createElement('umusic-settings');
   const root = host.attachShadow({ mode: 'closed' });
@@ -354,7 +362,7 @@ async function openSettingsPage() {
 
   const set = patch => ipcRenderer.invoke('settings:set', patch);
   // A new language reloads the page (the main process sees to it).
-  langSelect.addEventListener('change', () => set({ language: langSelect.value }));
+  langSelect.addEventListener('change', () => { reopenSettings = true; set({ language: langSelect.value }); });
   transparentToggle.addEventListener('change', async () => {
     const s = await set({ transparent: transparentToggle.checked });
     if (s && !s.error) { applyLook(s); showAppearance(s); }
@@ -623,6 +631,24 @@ function centrePlay() {
   const shift = Math.round(current + (b.left + b.width / 2) - (p.left + p.width / 2));
   if (shift !== current) group.style.translate = shift ? `${shift}px 0` : '';
 }
+
+// ---- language ----
+
+// The language changed in place (main.js switchLanguage, no reload): the
+// app's own words follow.
+ipcRenderer.on('i18n:changed', async () => {
+  I18N = (await ipcRenderer.invoke('i18n:get', document.documentElement.lang)) || I18N;
+  document.getElementById('umusic-controls')?.remove();
+  document.getElementById('umusic-frame')?.remove();
+  addChrome();
+  document.querySelectorAll(ENTRY).forEach(e => e.remove());
+  placeEntries();
+  resetLyrics();
+  const reopen = Boolean(settingsPage) || reopenSettings;
+  reopenSettings = false;
+  if (settingsPage) settingsPage.close();
+  if (reopen) openSettingsPage();
+});
 
 // ---- start ----
 

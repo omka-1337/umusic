@@ -138,8 +138,16 @@ git tag v0.4.0 && git push origin main v0.4.0
   (YouTube Music keeps its own choice and the app follows the language the
   page shows, English when it doesn't speak it) or one of those four: then
   the app puts it into YouTube's PREF cookie (`hl`), where YouTube Music's
-  own language menu keeps it, and reloads. The language YouTube Music had
-  before is saved and goes back when "Automatic" is chosen again.
+  own language menu keeps it. The language YouTube Music had before is saved
+  and goes back when "Automatic" is chosen again. The open page switches
+  without a reload, so the music plays on (`src/ytm/relang.js`): the page is
+  fetched again in the new language for YouTube Music's message dictionary,
+  and the texts on show from the old one (top bar, sidebar, player bar) are
+  swapped for the new; the sidebar comes from its own request, paired item by
+  item; the page's request language (ytcfg `HL`, the request context) is set,
+  and the page on show is opened again inside the app to come back in it.
+  Where any of that is not as expected (YouTube Music changed), the page
+  reloads as before. A dialog open at that moment keeps the old language.
 - **Sign-in through Firefox** (`src/firefoxlogin.js`). Google refuses
   sign-in in embedded browsers, Electron included, and tells them apart from
   Chrome by more than the user agent. So a sign-in link opens a real Firefox

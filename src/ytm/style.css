@@ -125,6 +125,9 @@ html[umusic-noblur] #player-bar-background {
 
 /* The settings page (preload.js) stands in for the page under it. */
 html[umusic-settings-open] ytmusic-app-layout > #content { visibility: hidden !important; }
+/* YouTube Music's newer player keeps a small video floating over the page:
+   hidden under the settings (the music plays on). */
+html[umusic-settings-open] ytmusic-player-page ytmusic-player#player { visibility: hidden !important; }
 html[umusic-settings-open] ytmusic-guide-entry-renderer[active] tp-yt-paper-item { background: transparent !important; }
 
 /* The top search result's buttons sit in a row that clips what does not fit

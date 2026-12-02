@@ -29,6 +29,7 @@ const RADIUS = 12;
 const ICON = path.join(__dirname, '..', 'assets', 'youtube-music.png');
 const PAGE_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'page.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, 'ytm', 'style.css'), 'utf8');
+const RELANG_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'relang.js'), 'utf8');
 // UMUSIC_TEST=1: DevTools protocol on a local port and no Discord, for
 // automated checks.
 const TEST = process.env.UMUSIC_TEST === '1';
@@ -239,6 +240,27 @@ function fromYTMusic(e) { return fromView(e) && isYTMusic(e.senderFrame ? e.send
 let signingIn = null;
 let passiveAt = 0; // when the passive sign-in after Firefox started
 function tellSignIn(state, message = '') { if (view) view.webContents.send('signin:state', { state, message }); }
+
+// switchLanguage turns the open page to the language PREF holds without a
+// reload, then the app's own words (the page's, the tray's) follow. False
+// when it could not: the page is not YouTube Music, or YouTube Music is no
+// longer built the way relang.js expects.
+async function switchLanguage() {
+  const wc = view.webContents;
+  if (!isYTMusic(wc.getURL())) return false;
+  try {
+    const res = await wc.executeJavaScript(RELANG_JS);
+    pageLang = res.hl;
+    log(`language: switched in place to ${res.hl} (${res.replaced} texts)`);
+  } catch (err) {
+    log(`language: no switch in place (${err.message}), reloading`);
+    return false;
+  }
+  wc.send('i18n:changed');
+  if (tray) tray.update({});
+  return true;
+}
+
 async function signIn() {
   if (signingIn) return;
   const tell = tellSignIn;
@@ -323,11 +345,12 @@ function wireIPC(adblock, lyrics, discord) {
       win.setBackgroundMaterial(acrylic() ? 'acrylic' : 'none');
     }
     if (next.language !== before.language) {
-      // A new language: YouTube Music's PREF follows, and the page reloads
-      // so that both it and the app's words change.
+      // A new language: YouTube Music's PREF follows, and the open page
+      // switches to it in place (src/ytm/relang.js), the music playing on;
+      // where that fails, the page reloads.
       try { await language.sync(settings, view.webContents.session); } catch (err) { log(`language: ${err.message}`); }
       log(`language: ${next.language}`);
-      view.webContents.reload();
+      if (!(await switchLanguage())) view.webContents.reload();
     }
     if (next.discord !== before.discord) {
       discord.enable(next.discord);
