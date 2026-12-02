@@ -44,6 +44,12 @@ Settings → General → Automatic updates turns it off: no check on start, and
 an update downloaded earlier is not applied either (Velopack would otherwise
 apply it on the next start).
 
+After an update a "What's new" window lists the new versions' entries from
+`CHANGELOG.md` (`src/changelog.js`: the versions after the last one seen, up
+to this one; in English whatever the app's language). Write each release's
+changes there under `## <version>` with `### Added` / `### Changed` /
+`### Fixed` lists; `UMUSIC_CHANGELOG=1 npm start` shows this version's entry.
+
 **Windows.** `UMusic-win-Setup.exe` installs into
 `%LocalAppData%\UMusic` with no admin rights and no questions. The build is not
 code-signed, so SmartScreen warns on first start ("More info" → "Run

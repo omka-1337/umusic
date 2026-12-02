@@ -663,6 +663,54 @@ function centrePlay() {
   if (shift !== current) group.style.translate = shift ? `${shift}px 0` : '';
 }
 
+// ---- what's new ----
+
+// After an update, the new versions' entries from CHANGELOG.md (main.js
+// whatsNew): English like the changelog itself, in a dialog in YouTube
+// Music's style. Closed by its button, Esc or a click beside it.
+const whatsNewCSS = `
+  .scrim { position: fixed; inset: 0; z-index: 9990; display: grid; place-items: center;
+    background: rgba(0, 0, 0, 0.55); font-family: Roboto, Noto, sans-serif; color: #fff; }
+  .card { box-sizing: border-box; width: min(560px, calc(100vw - 48px)); max-height: min(70vh, 640px);
+    display: flex; flex-direction: column; background: #212121; border-radius: 12px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+  h1 { margin: 0; padding: 24px 24px 8px; font: 700 22px/28px "YouTube Sans", Roboto, sans-serif; }
+  .body { overflow-y: auto; padding: 0 24px 8px; scrollbar-width: thin; }
+  h2 { margin: 16px 0 0; font: 700 15px/20px Roboto, sans-serif; color: #fff; }
+  h3 { margin: 14px 0 6px; font: 500 12px/16px Roboto, sans-serif; letter-spacing: 0.06em;
+    text-transform: uppercase; color: #aaa; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin: 4px 0; font-size: 14px; line-height: 20px; color: #e8e8e8; }
+  .actions { display: flex; justify-content: flex-end; padding: 16px 24px 20px; }
+  button { height: 36px; padding: 0 20px; border: 0; border-radius: 18px; background: #fff; color: #030303;
+    font: 500 14px/36px Roboto, Noto, sans-serif; cursor: pointer; }
+  button:hover { background: #d9d9d9; }
+`;
+
+function showWhatsNew({ version, entries }) {
+  const host = document.createElement('umusic-whats-new');
+  const root = host.attachShadow({ mode: 'closed' });
+  const close = () => { host.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  const many = entries.length > 1;
+  const body = h('div', { class: 'body' },
+    ...entries.flatMap(entry => [
+      ...(many ? [h('h2', {}, entry.version)] : []),
+      ...entry.sections.flatMap(s => [
+        ...(s.title ? [h('h3', {}, s.title)] : []),
+        h('ul', {}, ...s.items.map(item => h('li', {}, item))),
+      ]),
+    ]));
+  const button = h('button', { onclick: close }, tr('whatsNew.close'));
+  const scrim = h('div', { class: 'scrim', onclick: e => { if (e.target === scrim) close(); } },
+    h('div', { class: 'card', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('whatsNew.title', { version }) },
+      h('h1', {}, tr('whatsNew.title', { version })), body, h('div', { class: 'actions' }, button)));
+  root.append(h('style', {}, whatsNewCSS), scrim);
+  document.documentElement.append(host);
+  document.addEventListener('keydown', onKey, true);
+  button.focus();
+}
+
 // ---- language ----
 
 // The language changed in place (main.js switchLanguage, no reload): the
@@ -711,6 +759,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   }, { capture: true, passive: true });
   setInterval(() => document.querySelectorAll(FADE).forEach(markFade), 500);
   setInterval(() => { titleTick(); centrePlay(); }, 500);
+  ipcRenderer.invoke('changelog:get').then(c => { if (c) showWhatsNew(c); }, () => {});
   window.addEventListener('resize', () => { centreSearch(); centrePlay(); });
   setInterval(centreSearch, 1000);
   centreSearch();

@@ -18,9 +18,9 @@ const velopack = () => require('velopack');
 // (on an install or uninstall hook it does its work and exits). autoApply:
 // whether an update downloaded earlier is applied on start (Velopack's
 // default) or left alone, when the user turned updates off.
-function hooks({ autoApply = true, onFirstRun = () => {} } = {}) {
+function hooks({ autoApply = true, onFirstRun = () => {}, onRestarted = () => {} } = {}) {
   try {
-    velopack().VelopackApp.build().setAutoApplyOnStartup(autoApply).onFirstRun(onFirstRun).run();
+    velopack().VelopackApp.build().setAutoApplyOnStartup(autoApply).onFirstRun(onFirstRun).onRestarted(onRestarted).run();
   } catch (_) {
     // Not packed by Velopack (development): nothing to hook.
   }

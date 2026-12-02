@@ -32,7 +32,8 @@
     "files": [
       "src/**",
       "assets/**",
-      "package.json"
+      "package.json",
+      "CHANGELOG.md"
     ],
     "linux": {
       "target": [

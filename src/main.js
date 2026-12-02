@@ -20,6 +20,7 @@ const { blurHint } = require('./desktop');
 const { Lyrics } = require('./lyrics');
 const { AppTray } = require('./tray');
 const firefoxLogin = require('./firefoxlogin');
+const changelog = require('./changelog');
 const { fetchFirefox, sweep: sweepFirefox } = require('./firefoxfetch');
 const i18n = require('./i18n');
 const language = require('./language');
@@ -30,6 +31,7 @@ const ICON = path.join(__dirname, '..', 'assets', 'youtube-music.png');
 const PAGE_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'page.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, 'ytm', 'style.css'), 'utf8');
 const RELANG_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'relang.js'), 'utf8');
+const CHANGELOG = path.join(__dirname, '..', 'CHANGELOG.md');
 // UMUSIC_TEST=1: DevTools protocol on a local port and no Discord, for
 // automated checks.
 const TEST = process.env.UMUSIC_TEST === '1';
@@ -50,7 +52,9 @@ if (process.env.UMUSIC_DATA) app.setPath('userData', process.env.UMUSIC_DATA);
 // Velopack's install and update hooks, before anything else starts (on one,
 // it does its work and exits). With updates turned off, an update downloaded
 // earlier is not applied either.
-updater.hooks({ autoApply: new Settings(app.getPath('userData')).get().autoUpdate });
+// Restarted by Velopack after an update: "What's new" shows (whatsNew).
+let justUpdated = false;
+updater.hooks({ autoApply: new Settings(app.getPath('userData')).get().autoUpdate, onRestarted: () => { justUpdated = true; } });
 // The window class (X11) / app id (Wayland) that ties the window to its menu
 // entry, so the taskbar shows the right icon.
 if (process.platform === 'linux') {
@@ -245,6 +249,27 @@ function tellSignIn(state, message = '') { if (view) view.webContents.send('sign
 // reload, then the app's own words (the page's, the tray's) follow. False
 // when it could not: the page is not YouTube Music, or YouTube Music is no
 // longer built the way relang.js expects.
+// whatsNew is what the "What's new" window shows on this start, taken from
+// CHANGELOG.md: the versions after the last one seen, up to this one. Shown
+// after an update (Velopack restarted the app, or the version moved on
+// since the last start), not on a first install. UMUSIC_CHANGELOG=1 shows
+// this version's entry anyway, for a look at it.
+let whatsNew = null;
+function prepareWhatsNew() {
+  const current = app.getVersion();
+  const seen = settings.get().seenVersion;
+  const forced = process.env.UMUSIC_CHANGELOG === '1';
+  if (seen !== current) settings.update({ seenVersion: current });
+  const moved = seen && changelog.compare(current, seen) > 0;
+  if (!forced && !justUpdated && !moved) return;
+  try {
+    const entries = changelog.between(changelog.parse(fs.readFileSync(CHANGELOG, 'utf8')), forced ? null : seen, current);
+    if (entries.length) whatsNew = entries;
+  } catch (err) {
+    log(`changelog: ${err.message}`);
+  }
+}
+
 async function switchLanguage() {
   const wc = view.webContents;
   if (!isYTMusic(wc.getURL())) return false;
@@ -315,6 +340,13 @@ function wireIPC(adblock, lyrics, discord) {
   // is there from the page's first paint, not after YouTube Music's scripts.
   ipcMain.on('boot:get', e => { e.returnValue = fromView(e) ? { css: STYLE, look: settings.get() } : null; });
   ipcMain.handle('settings:get', e => (fromView(e) ? settings.get() : null));
+  // Asked once by the page as it starts: the entries to show, then nothing.
+  ipcMain.handle('changelog:get', e => {
+    if (!fromView(e) || !whatsNew) return null;
+    const entries = whatsNew;
+    whatsNew = null;
+    return { version: app.getVersion(), entries };
+  });
   ipcMain.handle('blur:hint', e => (fromView(e) ? blurHint(process.env, process.platform, uiLang()) : null));
   // The preload's words, in the language of the page it is on.
   ipcMain.handle('i18n:get', (e, tag) => {
@@ -410,6 +442,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     const dir = app.getPath('userData');
     settings = new Settings(dir);
+    prepareWhatsNew();
     // Updates before anything else opens (installed builds only). The page's
     // language is not known yet: the setting's, else the system's.
     const um = TEST || !settings.get().autoUpdate ? null : updater.manager(log);
