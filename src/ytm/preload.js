@@ -411,6 +411,35 @@ const LYRICS_TAB = 'ytmusic-tab-renderer[page-type="MUSIC_PAGE_TYPE_TRACK_LYRICS
 const LEAD = 0.15; // light a line a moment early, as it is read ahead
 const lyr = { id: null, data: null, asking: false, retryAt: 0, el: null, lines: [], active: -1, userUntil: 0 };
 
+// YouTube Music plays a queue without gaps on one video element, whose clock
+// runs on from track to track (226 s into the queue can be 1 s into the
+// track). The track's own time is the player's, readable only in the page's
+// world: the difference is asked for every second and taken off the video's
+// clock, which stays smooth in between. Unknown right after a track change.
+const clock = { offset: null, asking: false, at: 0, gen: 0 };
+const CLOCK_JS = `(() => {
+  const m = document.getElementById('movie_player');
+  const v = document.querySelector('video');
+  return m && v && m.getCurrentTime ? v.currentTime - m.getCurrentTime() : null;
+})()`;
+
+function resetClock() {
+  Object.assign(clock, { offset: null, asking: false, at: 0, gen: clock.gen + 1 });
+}
+
+function trackTime(video) {
+  if (!clock.asking && Date.now() - clock.at > 1000) {
+    clock.asking = true;
+    const gen = clock.gen;
+    webFrame.executeJavaScript(CLOCK_JS).then(offset => {
+      if (gen === clock.gen && typeof offset === 'number' && Number.isFinite(offset)) clock.offset = offset;
+    }, () => {}).finally(() => {
+      if (gen === clock.gen) { clock.asking = false; clock.at = Date.now(); }
+    });
+  }
+  return clock.offset === null ? null : video.currentTime - clock.offset;
+}
+
 function resetLyrics() {
   if (lyr.el) lyr.el.remove();
   const tab = document.querySelector(LYRICS_TAB);
@@ -439,7 +468,7 @@ function lyricsTick() {
   const tab = document.querySelector(LYRICS_TAB);
   const id = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
   if (!tab || !id) return;
-  if (id !== lyr.id) { resetLyrics(); lyr.id = id; }
+  if (id !== lyr.id) { resetLyrics(); resetClock(); lyr.id = id; }
 
   if (lyr.data === null && !lyr.asking && Date.now() >= lyr.retryAt) {
     lyr.asking = true;
@@ -462,7 +491,9 @@ function lyricsTick() {
   const player = document.getElementById('movie_player');
   const video = document.querySelector('video');
   if (!video || !lyr.lines.length || (player && player.classList.contains('ad-showing'))) return;
-  const time = video.currentTime + LEAD;
+  const now = trackTime(video);
+  if (now === null) return;
+  const time = now + LEAD;
   let i = -1;
   while (i + 1 < lyr.lines.length && lyr.lines[i + 1].t <= time) i++;
   if (i === lyr.active) return;
