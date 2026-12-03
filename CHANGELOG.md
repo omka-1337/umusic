@@ -3,6 +3,11 @@
 What changed in each release of UMusic. The app shows the new entries once
 after it updates. Written in English whatever the app's language.
 
+## 0.4.4
+
+### Changed
+- Music made for kids keeps playing when the player page is minimised: YouTube paused it there.
+
 ## 0.4.3
 
 ### Added

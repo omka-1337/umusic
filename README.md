@@ -154,6 +154,11 @@ git tag v0.4.0 && git push origin main v0.4.0
   and the page on show is opened again inside the app to come back in it.
   Where any of that is not as expected (YouTube Music changed), the page
   reloads as before. A dialog open at that moment keeps the old language.
+- **Page-world script** (`src/ytm/mainworld.js`). Runs in the page's own
+  world before YouTube Music's scripts (the preload passes it on with the
+  styles). YouTube's player response forbids the miniplayer for music made
+  for kids (`PLAYBACK_MODE_PAUSED_ONLY`: minimising paused it): the response
+  is rewritten to allow it.
 - **Sign-in through Firefox** (`src/firefoxlogin.js`). Google refuses
   sign-in in embedded browsers, Electron included, and tells them apart from
   Chrome by more than the user agent. So a sign-in link opens a real Firefox

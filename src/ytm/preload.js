@@ -737,6 +737,8 @@ ipcRenderer.on('i18n:changed', async () => {
 const boot = ipcRenderer.sendSync('boot:get');
 if (boot) {
   webFrame.insertCSS(boot.css);
+  // Page-world changes (src/ytm/mainworld.js), in before YouTube Music's scripts.
+  webFrame.executeJavaScript(boot.mainWorld).catch(() => {});
   // The root element may not be there yet this early.
   const onRoot = fn => {
     if (document.documentElement) return fn();

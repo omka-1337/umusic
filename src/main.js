@@ -31,6 +31,7 @@ const ICON = path.join(__dirname, '..', 'assets', 'youtube-music.png');
 const PAGE_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'page.js'), 'utf8');
 const STYLE = fs.readFileSync(path.join(__dirname, 'ytm', 'style.css'), 'utf8');
 const RELANG_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'relang.js'), 'utf8');
+const MAIN_WORLD_JS = fs.readFileSync(path.join(__dirname, 'ytm', 'mainworld.js'), 'utf8');
 const CHANGELOG = path.join(__dirname, '..', 'CHANGELOG.md');
 // UMUSIC_TEST=1: DevTools protocol on a local port and no Discord, for
 // automated checks.
@@ -338,7 +339,7 @@ function wireIPC(adblock, lyrics, discord) {
   ipcMain.handle('app:version', e => (fromView(e) ? app.getVersion() : null));
   // Asked synchronously by the preload as each page starts, so the app's look
   // is there from the page's first paint, not after YouTube Music's scripts.
-  ipcMain.on('boot:get', e => { e.returnValue = fromView(e) ? { css: STYLE, look: settings.get() } : null; });
+  ipcMain.on('boot:get', e => { e.returnValue = fromView(e) ? { css: STYLE, look: settings.get(), mainWorld: MAIN_WORLD_JS } : null; });
   ipcMain.handle('settings:get', e => (fromView(e) ? settings.get() : null));
   // Asked once by the page as it starts: the entries to show, then nothing.
   ipcMain.handle('changelog:get', e => {
